@@ -1,0 +1,102 @@
+{
+  "collection": {
+    "attempts": 164,
+    "accepted": 151,
+    "selected": 150,
+    "frames": 166755,
+    "types": {
+      "normal": 100,
+      "recovery_grasp": 24,
+      "recovery_pour_align": 26
+    },
+    "failures": {
+      "plan": 6,
+      "pour": 2,
+      "place": 2,
+      "grasp": 1,
+      "lift_ready": 1,
+      "unroll": 1
+    }
+  },
+  "approach": {
+    "net_mm": 103.69,
+    "shift_to_splice_ms": [
+      341.996,
+      362.096,
+      442.533
+    ],
+    "contact_s": [
+      4.647647,
+      5.049886
+    ],
+    "tick_hz": 99.39,
+    "max_interval_ms": 10.275,
+    "peak_rad": 0.034237
+  },
+  "pour": {
+    "baseline": {
+      "duration_s": 24.577204,
+      "peak_rad": 0.096574,
+      "untrimmed_peak_rad": 0.096574,
+      "j5_span_rad": 1.729947
+    },
+    "0.14": {
+      "duration_s": 25.889553,
+      "peak_rad": 0.049918,
+      "untrimmed_peak_rad": 0.049918,
+      "j5_span_rad": 1.725537
+    },
+    "0.22": {
+      "duration_s": 16.799414,
+      "peak_rad": 0.0772,
+      "untrimmed_peak_rad": 0.0772,
+      "j5_span_rad": 1.725249
+    },
+    "0.25": {
+      "duration_s": 14.922736,
+      "peak_rad": 0.089215,
+      "untrimmed_peak_rad": 0.089215,
+      "j5_span_rad": 1.724961
+    },
+    "0.29": {
+      "duration_s": 13.03426,
+      "peak_rad": 0.105106,
+      "untrimmed_peak_rad": 0.105106,
+      "j5_span_rad": 1.724961
+    }
+  },
+  "duration_reduction_pct": 39.28,
+  "rollout": {
+    "infer_ms": {
+      "mean": 117.93,
+      "p95": 118.69
+    },
+    "rtt_ms": {
+      "mean": 125.83,
+      "p95": 127.49
+    },
+    "requests": 83,
+    "control_cycles": 87,
+    "end_states": {
+      "stall_stop": 6,
+      "home": 3,
+      "soft_place_plan_error": 1
+    }
+  },
+  "validation": {
+    "S2_vs_S1_pct": {
+      "arm_mae_k0": -9.58,
+      "arm_mae_k5": -6.92,
+      "arm_mae_k14": -3.63,
+      "arm_mae_mean": -28.18,
+      "gripper_trans_mae": 17.26
+    },
+    "8k_vs_10k_pct": {
+      "arm_mae_k0": 3.82,
+      "arm_mae_k5": 3.14,
+      "arm_mae_k14": 2.48,
+      "arm_mae_mean": 2.94,
+      "gripper_trans_mae": -28.47
+    }
+  }
+}

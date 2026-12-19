@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Real-world bimanual pouring with online visual servoing, π0.5 fine-tuning, and closed-loop control.">
+<title>Bimanual Pouring · 双臂协同倾倒 · reyuri</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#112a3e;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1100px;margin:auto;padding:4vw}header{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;border-bottom:1px solid #cdd7da;padding-bottom:16px}a,b,small{color:#00786d}a{text-underline-offset:5px}small{font-weight:700;letter-spacing:2px}h1{font-size:clamp(30px,4vw,48px);line-height:1.2;margin:18px 0}h2{margin:0 0 12px;font-size:25px}p{color:#486073}section{margin:34px 0}.hero{display:grid;grid-template-columns:1fr 1.1fr;gap:4%;align-items:center}.hero video{max-height:620px;object-fit:contain;background:#102537}video,img{display:block;width:100%;border-radius:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}.stats div{border-top:1px solid #cdd7da;padding-top:10px}.stats b{display:block;font-size:28px}.stats span{font-size:14px}summary{cursor:pointer;color:#00786d}details video{width:min(100%,370px);margin:15px auto}footer{padding:20px 0;border-top:1px solid #cdd7da} @media(max-width:720px){.hero{display:flex;flex-direction:column-reverse;gap:18px}.hero video{max-height:65vh}.stats b{font-size:24px}main{padding:6vw}}
+</style>
+<main>
+<header><small>REYURI　/　BIMANUAL POURING</small><nav><a href="README.md">中文 README</a>　<a href="README.en.md">English</a>　<a href="https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150">Hugging Face 数据集</a></nav></header>
+<section class="hero">
+<video controls playsinline muted preload="metadata" src="media/tracking.mp4#t=6.8"></video>
+<div><small>01　/　ONLINE VISUAL SERVOING</small><h1>Bimanual Pouring</h1><h2>双臂追杯与协同倾倒</h2>
+<p>第 8 秒，红杯被推离原位，现场估计净位移超过 6 cm。左臂修正路径，双臂完成抓取、倾倒和放回。视频从移杯前开始播放，可回拖至开头。</p>
+<div class="stats"><div><b>3 次</b><span>独立追杯测试的在线拼接</span></div><div><b>−39.3%</b><span>倾倒与回正耗时</span></div><div><b>150 条</b><span>双向真机示范</span></div><div><b>117.9 ms</b><span>π0.5 混合方案平均推理</span></div></div>
+<p>14 自由度 · 头部 D455 · 双腕 D405<br>确定性视觉伺服演示，纸团模拟内容物。</p>
+<details><summary>播放反向倾倒视频</summary><video controls muted playsinline preload="none" src="media/reverse.mp4"></video></details></div></section>
+<section><small>02　/　CONTROL</small><h2>运动中追踪，倾倒时平衡速度与误差</h2>
+<img src="results/control.png" alt="追杯轨迹与速度对比">
+<p>另一次遥测记录中，杯心估计净位移达到 103.7 mm。流式控制在 0.25 rad/s 档位下用 14.92 秒完成倾倒及回正，基线为 24.58 秒。<a href="results/README.md">查看实验口径</a></p></section>
+<section><small>03　/　DEMONSTRATIONS</small><h2>同一条示范，三个相机视角</h2>
+<video controls playsinline muted preload="none" poster="media/three-views.jpg" src="media/three-views.mp4"></video>
+<p>左至右为头部、左腕和右腕。150 条示范包含 50 条纠偏轨迹，共 166,755 帧。按完整轨迹划分 140 条训练、10 条验证。</p></section>
+<section><small>04　/　CLOSED-LOOP POLICY</small><h2>π0.5 真机闭环与恢复</h2>
+<p>在 Thor 上滚动预测关节与夹爪目标。一次右倒左混合策略测试中，预抓阶段左腕修正 52.6 mm，高位几何对准后策略继续倾倒，约 115° 时触发停滞恢复，随后回正并执行软放置。10 次不同配置的调试记录中，3 次回到原位，6 次触发停滞保护，1 次放置规划异常。<a href="data/hybrid.json">查看接管记录</a> · <a href="data/rollouts.csv">全部十次调试结果</a></p>
+<p>后续实验将分别改变杯型、初始位置和动态扰动，区分纯策略成功与系统接管完成。</p></section>
+<footer><a href="media/track-and-pour.gif">GitHub 首页动图</a>　<a href="scripts/reproduce.py">离线复算代码</a>　<a href="scripts/control_core.py">几何与轨迹示例</a>　<a href="scripts/policy_core.py">动作块适配</a>　<a href="results/summary.json">指标摘要</a></footer></main></html>

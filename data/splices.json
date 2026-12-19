@@ -1,0 +1,47 @@
+[
+  {
+    "t_s": 3.266,
+    "side": "left",
+    "shift_mm": 19.2,
+    "old_xy": [
+      0.0,
+      0.0
+    ],
+    "new_xy": [
+      -0.0016,
+      -0.0191
+    ],
+    "replan_ms": 388.5,
+    "splice_ok": true
+  },
+  {
+    "t_s": 3.639,
+    "side": "left",
+    "shift_mm": 59.1,
+    "old_xy": [
+      -0.0016,
+      -0.0191
+    ],
+    "new_xy": [
+      0.0087,
+      -0.0773
+    ],
+    "replan_ms": 391.5,
+    "splice_ok": true
+  },
+  {
+    "t_s": 4.048,
+    "side": "left",
+    "shift_mm": 26.6,
+    "old_xy": [
+      0.0087,
+      -0.0773
+    ],
+    "new_xy": [
+      0.0044,
+      -0.1036
+    ],
+    "replan_ms": 461.8,
+    "splice_ok": true
+  }
+]

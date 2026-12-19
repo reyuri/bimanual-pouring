@@ -1,0 +1,11 @@
+mode,run,rc,end,stream_lines
+pure,1,2,stall_stop,115
+pure,2,2,stall_stop,138
+align,1,2,stall_stop,186
+align,2,0,home,144
+align,3,2,stall_stop,100
+align,4,1,soft_place_plan_error,118
+hybrid,1,2,stall_stop,139
+hybrid,2,0,home,87
+hybrid,3,2,stall_stop,33
+hybrid_shift,1,0,home,81

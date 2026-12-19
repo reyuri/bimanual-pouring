@@ -1,0 +1,65 @@
+{
+  "deploy_mode": "fastharness",
+  "direction": "r2l",
+  "episode_num": 2,
+  "mean_rtt_ms": 125.8,
+  "mean_infer_ms": 117.9,
+  "pregrasp_align_done": true,
+  "vision_align_done": true,
+  "pour_peak_seen": true,
+  "stats": {
+    "pregrasp_align_events": 1,
+    "gate_reject": 1,
+    "gate_switched": 1,
+    "vision_align_events": 1,
+    "stall_unroll_events": 1,
+    "post_unroll_recovery_events": 1,
+    "soft_place_events": 1
+  },
+  "events": [
+    {
+      "cycle": 1,
+      "event": "pregrasp_align",
+      "l_wrist_dmm": 52.6,
+      "r_wrist_dmm": 25.0,
+      "pocket_mm": [
+        59.1,
+        65.7
+      ]
+    },
+    {
+      "cycle": 18,
+      "event": "clearance_reject",
+      "replacement": "pi0+slow"
+    },
+    {
+      "cycle": 22,
+      "event": "vision_align",
+      "post_vis_err_mm": 83.1
+    },
+    {
+      "cycle": 39,
+      "event": "pour_stall_unroll",
+      "side": "right",
+      "tilt_deg": 115.1
+    },
+    {
+      "cycle": 44,
+      "event": "post_unroll_recovery",
+      "clr_mm": 7.2
+    },
+    {
+      "cycle": 54,
+      "event": "soft_place",
+      "pre_above_mm": [
+        63.9,
+        84.8
+      ],
+      "lowered": "right"
+    },
+    {
+      "cycle": 87,
+      "event": "home_grippers_open"
+    }
+  ]
+}
