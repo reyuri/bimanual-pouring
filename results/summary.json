@@ -2,6 +2,20 @@
   "collection": {
     "attempts": 164,
     "accepted": 151,
+    "acceptance_pct": 92.07,
+    "by_direction": {
+      "right_to_left": {
+        "normal": 50,
+        "recovery_grasp": 12,
+        "recovery_pour_align": 13
+      },
+      "left_to_right": {
+        "normal": 50,
+        "recovery_grasp": 12,
+        "recovery_pour_align": 13
+      }
+    },
+    "median_seconds": 73.1,
     "selected": 150,
     "frames": 166755,
     "types": {
@@ -97,6 +111,12 @@
       "arm_mae_k14": 2.48,
       "arm_mae_mean": 2.94,
       "gripper_trans_mae": -28.47
-    }
+    },
+    "pilot_relative_vs_absolute_pct": {
+      "arm_mae_k0": -53.05,
+      "arm_mae_mean": -25.75,
+      "chunk_jerk": -16.75
+    },
+    "throughput_gain_pct": 81.07
   }
 }

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 335" role="img" aria-labelledby="title desc">
+  <title id="title">Bimanual pouring from demonstrations to deployment</title>
+  <desc id="desc">The geometric controller records two-way demonstrations for fine-tuning. On hardware the frozen policy receives new observations as the desktop streams actions and applies optional visual checks.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="#536f85" d="M0 0L7 3.5 0 7z"/></marker>
+  </defs>
+  <rect width="960" height="335" rx="14" fill="#f4f8fa"/>
+  <g fill="none" stroke="#536f85" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M279 84H350"/><path d="M605 84H676"/>
+    <path d="M806 121V209"/>
+    <path d="M679 249H608"/><path d="M353 249H282"/>
+    <path d="M151 287V311H806V289"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g font-weight="700" font-size="14" letter-spacing="1.5">
+      <text x="26" y="30" fill="#007e73">01　/　DEMONSTRATIONS &amp; TRAINING</text>
+      <text x="26" y="190" fill="#245087">02　/　CLOSED-LOOP EXECUTION</text>
+    </g>
+    <text x="790" y="171" fill="#536f85" text-anchor="end" font-size="15">8k checkpoint</text>
+    <rect x="349" y="299" width="262" height="26" fill="#f4f8fa"/>
+    <text x="480" y="317" fill="#425972" text-anchor="middle" font-size="15">Three RGB views + 16D state</text>
+    <g text-anchor="middle">
+      <g transform="translate(151 84)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#dff3ef"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#00675f">Visual control</text>
+        <text y="21" font-size="16" fill="#344e65">RGB-D + bimanual IK</text>
+      </g>
+      <g transform="translate(478 84)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#dff3ef"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#00675f">150 demonstrations</text>
+        <text y="21" font-size="16" fill="#344e65">75 per direction · 15 Hz</text>
+      </g>
+      <g transform="translate(805 84)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#dff3ef"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#00675f">π0.5 LoRA</text>
+        <text y="21" font-size="16" fill="#344e65">A100 · 140 train / 10 val</text>
+      </g>
+      <g transform="translate(151 249)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#e1ecf9"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#224e84">ZDL dual arm</text>
+        <text y="21" font-size="16" fill="#344e65">14 joints + 2 grippers</text>
+      </g>
+      <g transform="translate(478 249)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#e1ecf9"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#224e84">Desktop controller</text>
+        <text y="21" font-size="16" fill="#344e65">6 steps · 100 Hz servo</text>
+      </g>
+      <g transform="translate(805 249)">
+        <rect x="-127" y="-37" width="254" height="74" rx="9" fill="#e1ecf9"/>
+        <text y="-3" font-size="20" font-weight="700" fill="#224e84">Jetson Thor</text>
+        <text y="21" font-size="16" fill="#344e65">Instruction + observations</text>
+      </g>
+      <g font-size="14" fill="#425972">
+        <text x="642" y="237">20 steps</text><text x="316" y="237">DDS</text>
+      </g>
+    </g>
+  </g>
+</svg>

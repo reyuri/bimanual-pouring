@@ -6,6 +6,14 @@ import numpy as np
 JOINTS = np.r_[0:7, 8:15]
 
 
+def prefetch_lead_s(rtt_ms):
+    """Lead time before the next planned splice, estimated from recent round trips."""
+    recent = np.asarray(rtt_ms, dtype=float)[-5:]
+    if recent.ndim != 1 or not np.isfinite(recent).all() or np.any(recent < 0):
+        raise ValueError("Expected non-negative round-trip times in milliseconds")
+    return float(recent.mean()) / 1000 + .025 if recent.size else .150
+
+
 def prepare(current, prediction, limits, previous=None, execute=6, fade=3, max_delta=.08):
     """Use decoded absolute commands. Return paths [execute+1, 2, 7] and the blended chunk.
 

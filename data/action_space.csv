@@ -1,0 +1,3 @@
+pilot_episodes,steps,horizon,arm_target,gripper_target,n_eval_frames,arm_mae_k0,arm_mae_mean,chunk_jerk
+100,1000,30,absolute,absolute,570,0.011853473260998726,0.02857745625078678,0.0026676910929381847
+100,1000,30,relative,absolute,570,0.005565487779676914,0.021220088005065918,0.002220873488113284

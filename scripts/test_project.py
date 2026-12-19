@@ -5,9 +5,23 @@ from collections import Counter
 import numpy as np
 
 import control_core as control
-from policy_core import PourStall, prepare
+from policy_core import PourStall, prepare, prefetch_lead_s
 from reproduce import attempts_report, compare, pour_stats, rollout_report, rows, tracking_report
 from validation_baseline import hold_errors, sample_indices
+
+
+class StreamingTests(unittest.TestCase):
+    def test_prefetch_window(self):
+        self.assertAlmostEqual(prefetch_lead_s([]), .150)
+        self.assertAlmostEqual(prefetch_lead_s([500, 122, 124, 126, 128, 130]), .151)
+        with self.assertRaises(ValueError):
+            prefetch_lead_s([120, float("nan")])
+
+    def test_selection_and_collection(self):
+        self.assertEqual(attempts_report()["by_direction"]["left_to_right"]["recovery_grasp"], 12)
+        self.assertEqual(compare()["pilot_relative_vs_absolute_pct"]["arm_mae_k0"], -53.05)
+        self.assertEqual(compare()["throughput_gain_pct"], 81.07)
+        self.assertEqual(compare()["8k_vs_10k_pct"]["gripper_trans_mae"], -28.47)
 
 
 class PerceptionTests(unittest.TestCase):

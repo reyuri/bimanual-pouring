@@ -38,10 +38,15 @@ def attempts_report():
     require(len(selected) == 150 and frames == 166755, "Unexpected dataset size")
     require(Counter(r["direction"] for r in selected) == {"right_to_left": 75, "left_to_right": 75},
             "Direction imbalance")
+    by_direction = {d: Counter(r["episode_type"] for r in selected if r["direction"] == d)
+                    for d in ("right_to_left", "left_to_right")}
+    require(by_direction["right_to_left"] == by_direction["left_to_right"], "Recovery imbalance")
     split = read(ROOT / "dataset/split.json")
     require(sorted(split["train_episodes"] + split["val_episodes"]) == list(range(150))
             and len(split["train_episodes"]) == 140, "Invalid train/val split")
-    return dict(attempts=len(attempts), accepted=sum(r["status"] == "success" for r in attempts),
+    accepted = sum(r["status"] == "success" for r in attempts)
+    return dict(attempts=len(attempts), accepted=accepted, acceptance_pct=round(100*accepted/len(attempts), 2),
+                by_direction=by_direction, median_seconds=float(np.median([int(r["frames"]) for r in selected]))/15,
                 selected=len(selected), frames=frames, types=Counter(r["episode_type"] for r in selected),
                 failures=Counter(r["stage_reached"] for r in attempts if r["status"] == "failed"))
 
@@ -122,7 +127,15 @@ def compare():
     def changes(old, new):
         return {k: round(100*(float(val[new][k])/float(val[old][k])-1), 2)
                 for k in ["arm_mae_k0", "arm_mae_k5", "arm_mae_k14", "arm_mae_mean", "gripper_trans_mae"]}
-    return {"S2_vs_S1_pct": changes("S1", "S2"), "8k_vs_10k_pct": changes("010000", "008000")}
+    pilot = {r["arm_target"]: r for r in rows("action_space.csv")}
+    bench = rows("throughput.csv")
+    require(all(int(r["micro_batch"])*int(r["accumulation"]) == 32 for r in bench), "Batch mismatch")
+    speed = [32 / float(r["seconds_per_update"]) for r in bench]
+    return {"S2_vs_S1_pct": changes("S1", "S2"), "8k_vs_10k_pct": changes("010000", "008000"),
+            "pilot_relative_vs_absolute_pct": {
+                k: round(100*(float(pilot["relative"][k])/float(pilot["absolute"][k])-1), 2)
+                for k in ("arm_mae_k0", "arm_mae_mean", "chunk_jerk")},
+            "throughput_gain_pct": round(100*(speed[-1]/speed[0]-1), 2)}
 
 
 def main():
@@ -138,6 +151,7 @@ def main():
     print(summary)
     (OUT / "summary.json").write_bytes(summary.encode() + bytes([10]))
     plot(points, {k: (v["duration_s"], v["peak_rad"]) for k, v in stats.items()})
+    plot_selection()
 
 
 def plot(points, stats):
@@ -169,6 +183,35 @@ def plot(points, stats):
         bx.annotate(label, (t, peak), xytext=(8, 5), textcoords="offset points",
                     fontsize=10, color=color, weight="bold")
     fig.savefig(OUT / "control.png", dpi=165)
+    plt.close(fig)
+
+
+def plot_selection():
+    """Show the ranking reversal without mixing joint and gripper units."""
+    models = {r["model"]: r for r in rows("validation.csv")}
+    ids = ["007000", "008000", "009000", "010000", "swa_top2"]
+    labels = ["7k", "8k", "9k", "10k", "SWA"]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.55))
+    fig.subplots_adjust(left=.075, right=.97, top=.72, bottom=.13, wspace=.21)
+    for ax, key, title, scale, unit in [
+        (axes[0], "arm_mae_mean", "Joint targets", 1000, "Full chunk MAE  /  mrad"),
+        (axes[1], "gripper_trans_mae", "Gripper transitions", 1, "Switch window MAE  /  command units"),
+    ]:
+        ax.set_title(title, loc="left", weight="bold", fontsize=16, pad=32)
+        ax.text(0, 1.07, unit + "  /  lower is better", transform=ax.transAxes, color="#597086")
+        values = [scale*float(models[k][key]) for k in ids]
+        ax.set_ylim(0, 1.22*max(values))
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#e2eaee")
+        for edge in ("top", "right", "left"):
+            ax.spines[edge].set_visible(False)
+        for label, v in zip(labels, values):
+            color = "#007e73" if label == "8k" else "#9eb3c6"
+            bars = ax.bar(label, v, width=.64, color=color)
+            ax.bar_label(bars, fmt="%.3f", padding=4, weight="bold",
+                         color="#007e73" if label == "8k" else "#425972")
+    fig.savefig(OUT / "selection.png", dpi=155)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+micro_batch,accumulation,outer_checkpoint,checkpointed_layers,seconds_per_update,approximate
+32,1,1,18,4.82,1
+32,1,0,18,3.501,0
+32,1,0,14,3.367,0
+16,2,0,8,2.940,0
+8,4,0,0,2.662,0

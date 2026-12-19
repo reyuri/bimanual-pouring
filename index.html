@@ -1,26 +1,110 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Real-world bimanual pouring with online visual servoing, π0.5 fine-tuning, and closed-loop control.">
-<title>Bimanual Pouring · 双臂协同倾倒 · reyuri</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bimanual Pouring · 双臂协同倾倒</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#112a3e;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1100px;margin:auto;padding:4vw}header{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;border-bottom:1px solid #cdd7da;padding-bottom:16px}a,b,small{color:#00786d}a{text-underline-offset:5px}small{font-weight:700;letter-spacing:2px}h1{font-size:clamp(30px,4vw,48px);line-height:1.2;margin:18px 0}h2{margin:0 0 12px;font-size:25px}p{color:#486073}section{margin:34px 0}.hero{display:grid;grid-template-columns:1fr 1.1fr;gap:4%;align-items:center}.hero video{max-height:620px;object-fit:contain;background:#102537}video,img{display:block;width:100%;border-radius:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}.stats div{border-top:1px solid #cdd7da;padding-top:10px}.stats b{display:block;font-size:28px}.stats span{font-size:14px}summary{cursor:pointer;color:#00786d}details video{width:min(100%,370px);margin:15px auto}footer{padding:20px 0;border-top:1px solid #cdd7da} @media(max-width:720px){.hero{display:flex;flex-direction:column-reverse;gap:18px}.hero video{max-height:65vh}.stats b{font-size:24px}main{padding:6vw}}
+:root{color-scheme:light;--ink:#122944;--teal:#007e73;--slate:#475f76;--rule:#d6e1e6}
+*{box-sizing:border-box}
+body{margin:0;background:#fafcfc;color:var(--ink);font:16px/1.8 system-ui,"Microsoft YaHei",sans-serif}
+main,header,footer{max-width:1070px;margin:auto;padding:0 5%}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:24px;font-size:.88rem}
+header strong,small{font:700 12px/1.6 ui-monospace,monospace;letter-spacing:.11em;color:var(--teal)}
+a{color:var(--teal);text-underline-offset:4px}
+h1,h2,h3{margin:0;line-height:1.28;text-wrap:balance}
+h1{font-size:clamp(2.4rem,7vw,4.65rem);letter-spacing:-.055em}
+h2{font-size:clamp(1.45rem,3.6vw,2.15rem);margin:.6rem 0 1rem}
+h3{font-size:1.12rem;margin:1.4rem 0 .5rem}
+p{margin:.6rem 0 1rem;color:var(--slate)}
+section{padding:44px 0;border-top:1px solid var(--rule)}
+.hero{display:grid;grid-template-columns:4fr 5fr;align-items:center;gap:4%}
+.hero h2{font-size:1.32rem;margin:1rem 0}
+figure{margin:0;min-width:0}
+img,video{display:block;width:100%;border-radius:9px;background:#0d1d2e;object-fit:contain}
+video{max-height:74vh}
+figcaption{font-size:.85rem;color:var(--slate);margin:.6rem 0}
+.pair,.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair{max-width:740px;margin:auto}
+.pair video{aspect-ratio:9/16}
+dl{margin:1.6rem 0 0}
+dt{font-weight:bold}
+dd{margin:0 0 12px;color:var(--slate)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px 0;border-top:1px solid var(--rule)}
+.stats strong{display:block;color:var(--teal);font-size:clamp(1.3rem,3.5vw,2.1rem);font-variant-numeric:tabular-nums}
+.stats span{color:var(--slate);font-size:.9rem}
+footer{border-top:1px solid var(--rule)}
+@media(max-width:720px){.hero,.cols{display:block}.pair{gap:12px}section{padding:28px 0}.stats span{font-size:.8rem}video{max-height:68vh}h1{margin-bottom:1rem}.pair figcaption{font-size:.8rem}}
+@media(max-width:460px){.pair{grid-template-columns:1fr}.pair video{width:auto;max-width:100%;margin:auto}}
 </style>
+</head>
+<body>
+<header><strong>REYURI　/　ROBOTICS</strong><nav><a href="https://github.com/reyuri/bimanual-pouring">中文 README</a>　<a href="https://github.com/reyuri/bimanual-pouring/blob/main/README.en.md">English</a></nav></header>
 <main>
-<header><small>REYURI　/　BIMANUAL POURING</small><nav><a href="README.md">中文 README</a>　<a href="README.en.md">English</a>　<a href="https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150">Hugging Face 数据集</a></nav></header>
 <section class="hero">
-<video controls playsinline muted preload="metadata" src="media/tracking.mp4#t=6.8"></video>
-<div><small>01　/　ONLINE VISUAL SERVOING</small><h1>Bimanual Pouring</h1><h2>双臂追杯与协同倾倒</h2>
-<p>第 8 秒，红杯被推离原位，现场估计净位移超过 6 cm。左臂修正路径，双臂完成抓取、倾倒和放回。视频从移杯前开始播放，可回拖至开头。</p>
-<div class="stats"><div><b>3 次</b><span>独立追杯测试的在线拼接</span></div><div><b>−39.3%</b><span>倾倒与回正耗时</span></div><div><b>150 条</b><span>双向真机示范</span></div><div><b>117.9 ms</b><span>π0.5 混合方案平均推理</span></div></div>
-<p>14 自由度 · 头部 D455 · 双腕 D405<br>确定性视觉伺服演示，纸团模拟内容物。</p>
-<details><summary>播放反向倾倒视频</summary><video controls muted playsinline preload="none" src="media/reverse.mp4"></video></details></div></section>
-<section><small>02　/　CONTROL</small><h2>运动中追踪，倾倒时平衡速度与误差</h2>
-<img src="results/control.png" alt="追杯轨迹与速度对比">
-<p>另一次遥测记录中，杯心估计净位移达到 103.7 mm。流式控制在 0.25 rad/s 档位下用 14.92 秒完成倾倒及回正，基线为 24.58 秒。<a href="results/README.md">查看实验口径</a></p></section>
-<section><small>03　/　DEMONSTRATIONS</small><h2>同一条示范，三个相机视角</h2>
-<video controls playsinline muted preload="none" poster="media/three-views.jpg" src="media/three-views.mp4"></video>
-<p>左至右为头部、左腕和右腕。150 条示范包含 50 条纠偏轨迹，共 166,755 帧。按完整轨迹划分 140 条训练、10 条验证。</p></section>
-<section><small>04　/　CLOSED-LOOP POLICY</small><h2>π0.5 真机闭环与恢复</h2>
-<p>在 Thor 上滚动预测关节与夹爪目标。一次右倒左混合策略测试中，预抓阶段左腕修正 52.6 mm，高位几何对准后策略继续倾倒，约 115° 时触发停滞恢复，随后回正并执行软放置。10 次不同配置的调试记录中，3 次回到原位，6 次触发停滞保护，1 次放置规划异常。<a href="data/hybrid.json">查看接管记录</a> · <a href="data/rollouts.csv">全部十次调试结果</a></p>
-<p>后续实验将分别改变杯型、初始位置和动态扰动，区分纯策略成功与系统接管完成。</p></section>
-<footer><a href="media/track-and-pour.gif">GitHub 首页动图</a>　<a href="scripts/reproduce.py">离线复算代码</a>　<a href="scripts/control_core.py">几何与轨迹示例</a>　<a href="scripts/policy_core.py">动作块适配</a>　<a href="results/summary.json">指标摘要</a></footer></main></html>
+<div>
+<h1>Bimanual<br>Pouring</h1>
+<h2>多视角视觉感知与 π0.5 双臂真机闭环</h2>
+<p>抓取途中，红杯被推离原位。左臂在线修正轨迹，右臂抓住蓝杯。两臂对准杯口、倾倒、回正，再把杯子放回桌面。杯内用纸团模拟水。</p>
+<p>开场录像由方案四+ 的视觉控制器执行。它的基础版本自动采集示范，供 π0.5 学习双向操作。</p>
+</div>
+<figure>
+<video controls playsinline muted preload="metadata" poster="media/track-and-pour.jpg" src="media/track-and-pour.mp4" aria-label="同一条录像的动态追杯和倾倒片段"></video>
+<figcaption>左 · 追杯 7–14 s，重复一次　／　右 · 倾倒 26–40 s<br>两段均为原画幅、原速回放</figcaption>
+</figure>
+</section>
+<div class="stats">
+<div><strong>92.1%</strong><span>采集验收 · 151/164</span></div>
+<div><strong>150</strong><span>示范 · 每方向 75 条</span></div>
+<div><strong>117.9 ms</strong><span>Thor 平均推理 · 83 次</span></div>
+</div>
+<section id="runs">
+<small>01　/　REAL ROBOT</small>
+<h2>同一条完整录像与反向倾倒</h2>
+<div class="pair">
+<figure><video controls playsinline muted preload="metadata" poster="media/tracking.jpg" src="media/tracking.mp4" aria-label="动态追杯完整回放"></video><figcaption>蓝 → 红　·　完整追杯录像　·　2×</figcaption></figure>
+<figure><video controls playsinline muted preload="metadata" poster="media/reverse.jpg" src="media/reverse.mp4" aria-label="另一方向自动采集录像"></video><figcaption>红 → 蓝　·　独立采集录像　·　2×</figcaption></figure>
+</div>
+</section>
+<section>
+<small>02　/　VISUAL SERVOING</small>
+<h2>从看到杯壁到抓住杯心</h2>
+<p>ZDL 左右各 7 轴，双夹爪合计 16 维控制，经 RK3588 DDS 主控板执行。RTX 3080 台式机负责感知、规划与 100 Hz 控制。</p>
+<img src="results/system.svg" alt="从视觉示范到策略部署与反馈控制"><div class="cols">
+<div><h3>方案四 · 采集</h3><p>头部 D455 积累 5 帧点云，沿视线补偿杯半径。左右腕 D405 在预抓位复测杯心。两指间深度连续两帧到达阈值后，各臂独立停下，闭爪后再验抓。</p></div>
+<div><h3>方案四+ · 在线追杯</h3><p>当腕部检测到位移，重新求解双臂姿态并检查路径。控制器用 120 ms 余弦过渡接入新轨迹。另一条坐标日志中，连续 3 次拼接后杯心估计净位移为 103.7 mm。</p></div>
+</div>
+<img src="results/control.png" alt="独立追杯日志与倾倒速度权衡">
+<p>调整速度曲线并连续执行倾倒与回正，在 0.25 rad/s 档位，区间耗时从 24.58 s 降到 14.92 s，峰值关节跟踪误差从 0.0966 降至 0.0892 rad。每档各一条记录。</p>
+</section>
+<section id="views">
+<small>03　/　DEMONSTRATIONS</small>
+<h2>150 条示范中，50 条包含纠偏</h2>
+<p>两种方向各有 50 条常规、12 条抓取纠偏和 13 条高位对准纠偏。<a href="https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150">Hugging Face 数据集</a>收录 166,755 帧，按 15 Hz 同步三路 RGB、16 维本体状态与动作目标。</p>
+<figure><video controls muted playsinline preload="metadata" poster="media/three-views.jpg" src="media/three-views.mp4" aria-label="首条示范的三个同步视角"></video><figcaption>头部 D455　／　左腕 D405　／　右腕 D405　·　首条示范 1×</figcaption></figure>
+</section>
+<section>
+<small>04　/　POLICY LEARNING</small>
+<h2>为什么采用 8k 检查点？</h2>
+<p>固定杯型下的采集通过率达到 92.1%，但更换杯子可能需要重新调整几何先验。用这些示范训练 π0.5，可以检验策略如何根据语言切换方向，以及哪些环节仍依赖视觉接管。</p>
+<p>按完整轨迹划分 140 条训练、10 条验证。单卡 A100 40 GB 以 LoRA 微调，三路图像、指令和状态映射到 20 步相对关节目标与绝对夹爪命令。减少梯度重计算并使用 8 × 4 梯度累积后，吞吐提升约 81%。</p>
+<img src="results/selection.png" alt="9k 整体关节误差最低，8k 夹爪切换误差最低">
+<p>关节误差衡量整段动作，夹爪开合时机直接影响抓取。8k 相比 10k 的关节误差高 2.9%，夹爪切换误差低 28.5%，因此选择 8k 部署。</p>
+</section>
+<section>
+<small>05　/　CLOSED LOOP</small>
+<h2>从纯策略到停滞恢复</h2>
+<p>Jetson Thor T5000 通过千兆有线网络提供推理。每次执行 6 步，按近期往返时延提前请求下一块，前 3 步只融合关节目标。一次混合测试中 83 次请求的平均往返为 125.8 ms。</p>
+<dl>
+<dt>方案一 · 纯 π0.5</dt><dd>两次流式测试均触发停滞保护。空抓后，策略仍可能继续抬升。</dd>
+<dt>方案二 · 视觉接管</dt><dd>在预抓和高位由几何控制接管，起倒至 65° 后交还策略。四次调试中一次回到原位。</dd>
+<dt>方案三 · FastHarness</dt><dd>增加碰撞预审、回正恢复与软放置。四次调试中两次回到原位。其中一次移杯测试在右杯倾至 115.1° 时接管回正，第 87 周期开爪归位。</dd>
+</dl>
+<p>各次调试条件不同，程序归位无法证明纸团转移成功。</p>
+<h3>下一步</h3>
+<p>跨杯型和大范围扰动的系统泛化测试尚未完成。计划固定权重与标定，改变杯型、初始位置和扰动幅度，配对比较四套方案的自主成功率、接管次数与完成耗时。</p>
+</section>
+</main>
+<footer><strong>BIMANUAL POURING</strong><a href="https://github.com/reyuri/bimanual-pouring/tree/main/results">实验记录与指标口径 ↗</a></footer>
+</body>
+</html>
