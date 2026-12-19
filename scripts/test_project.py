@@ -6,11 +6,23 @@ import numpy as np
 
 import control_core as control
 from policy_core import PourStall, prepare, prefetch_lead_s
-from reproduce import attempts_report, compare, pour_stats, rollout_report, rows, tracking_report
+from reproduce import attempts_report, compare, pour_stats, robustness_report, rollout_report, rows, tracking_report
 from validation_baseline import hold_errors, sample_indices
 
 
 class StreamingTests(unittest.TestCase):
+    def test_position_coverage(self):
+        report = robustness_report()
+        self.assertEqual(report["start_span_mm"], dict(lx=113.8, ly=82.8, rx=122.6, ry=92.4))
+        self.assertEqual(report["correction_range_mm"]["recovery_grasp"], [16.6, 23.9])
+        self.assertEqual(report["correction_range_mm"]["recovery_pour_align"], [28.5, 53.5])
+
+    def test_recovery_and_inference(self):
+        report = robustness_report()
+        self.assertEqual(report["mean_inference_ms_range"], [117.0, 118.3])
+        self.assertEqual((report["direction_agreements"], report["direction_pairs"]), (24, 40))
+        self.assertEqual(report["plan"], dict(points=49, duration_s=12.8814, start_deg=109.553, end_deg=0))
+
     def test_prefetch_window(self):
         self.assertAlmostEqual(prefetch_lead_s([]), .150)
         self.assertAlmostEqual(prefetch_lead_s([500, 122, 124, 126, 128, 130]), .151)

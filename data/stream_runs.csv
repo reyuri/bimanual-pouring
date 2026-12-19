@@ -1,0 +1,11 @@
+mode,run,requests,mean_infer_ms,mean_rtt_ms
+pure,1,116,118.1,125.4
+pure,2,140,118.1,125.7
+align,1,188,117.8,126.0
+align,2,148,117.9,126.0
+align,3,101,118.3,126.7
+align,4,119,118.0,126.4
+hybrid,1,141,117.8,125.3
+hybrid,2,89,118.0,125.9
+hybrid,3,35,117.0,125.2
+hybrid_shift,1,83,117.9,125.8

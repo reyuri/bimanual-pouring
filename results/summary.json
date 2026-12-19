@@ -118,5 +118,35 @@
       "chunk_jerk": -16.75
     },
     "throughput_gain_pct": 81.07
+  },
+  "robustness": {
+    "start_span_mm": {
+      "lx": 113.8,
+      "ly": 82.8,
+      "rx": 122.6,
+      "ry": 92.4
+    },
+    "correction_range_mm": {
+      "recovery_grasp": [
+        16.6,
+        23.9
+      ],
+      "recovery_pour_align": [
+        28.5,
+        53.5
+      ]
+    },
+    "mean_inference_ms_range": [
+      117.0,
+      118.3
+    ],
+    "direction_pairs": 40,
+    "direction_agreements": 24,
+    "plan": {
+      "points": 49,
+      "duration_s": 12.8814,
+      "start_deg": 109.553,
+      "end_deg": 0.0
+    }
   }
 }

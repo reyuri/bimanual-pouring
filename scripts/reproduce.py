@@ -138,6 +138,36 @@ def compare():
             "throughput_gain_pct": round(100*(speed[-1]/speed[0]-1), 2)}
 
 
+def robustness_report():
+    starts = rows("cup_positions.csv")
+    selected = [r for r in rows("attempts.csv") if r["selected"] == "1"]
+    require([(r["batch"], r["episode"], r["kind"]) for r in starts] ==
+            [(r["batch"], r["episode"], r["episode_type"]) for r in selected],
+            "Cup observations do not match selected demonstrations")
+    span = {axis: round(float(np.ptp([float(r[axis]) for r in starts])), 1)
+            for axis in ("lx", "ly", "rx", "ry")}
+    ranges = {}
+    for kind in ("recovery_grasp", "recovery_pour_align"):
+        offsets = [float(r["offset_mm"]) for r in starts if r["kind"] == kind]
+        ranges[kind] = [min(offsets), max(offsets)]
+    runs = rows("stream_runs.csv")
+    require([(r["mode"], r["run"]) for r in runs] ==
+            [(r["mode"], r["run"]) for r in rows("rollouts.csv")], "Run identifiers differ")
+    means = [float(r["mean_infer_ms"]) for r in runs]
+    profile = rows("recovery.csv")
+    time = [float(r["plan_time_s"]) for r in profile]
+    tilt = [float(r["tilt_deg"]) for r in profile]
+    require(time[0] == 0 and np.all(np.diff(time) > 0) and np.all(np.diff(tilt) <= 0),
+            "Invalid recovery plan")
+    offline = read(DATA / "robustness.json")
+    require(sorted(offline["val_episodes"]) == sorted(read(ROOT / "dataset/split.json")["val_episodes"]),
+            "Validation episodes differ")
+    pairs = len(offline["val_episodes"]) * 4
+    return dict(start_span_mm=span, correction_range_mm=ranges, mean_inference_ms_range=[min(means), max(means)],
+                direction_pairs=pairs, direction_agreements=round(offline["cf_dir_acc"]*pairs),
+                plan=dict(points=len(time), duration_s=time[-1], start_deg=tilt[0], end_deg=tilt[-1]))
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     points, approach = tracking_report()
@@ -146,7 +176,8 @@ def main():
              for run in ("baseline", "0.14", "0.22", "0.25", "0.29")}
     gain = 100 * (1 - stats["0.25"]["duration_s"] / stats["baseline"]["duration_s"])
     report = dict(collection=attempts_report(), approach=approach, pour=stats,
-                  duration_reduction_pct=round(gain, 2), rollout=rollout_report(), validation=compare())
+                  duration_reduction_pct=round(gain, 2), rollout=rollout_report(), validation=compare(),
+                  robustness=robustness_report())
     summary = json.dumps(report, indent=2)
     print(summary)
     (OUT / "summary.json").write_bytes(summary.encode() + bytes([10]))
@@ -162,7 +193,7 @@ def plot(points, stats):
     fig.subplots_adjust(left=.073, right=.97, bottom=.19, top=.76, wspace=.30)
     for a, title, subtitle in [
         (ax, "Online target updates", "Left cup   /   relative XY   /   3 accepted splices"),
-        (bx, "Pour and return", "One trace per setting   /   lower left is better")]:
+        (bx, "Pour and return", "Time vs. peak error   /   lower left is better")]:
         a.set_title(title, loc="left", pad=34, fontsize=16, color=ink, weight="bold")
         a.text(0, 1.06, subtitle, transform=a.transAxes, color=gray, fontsize=10)
         a.spines[["top", "right"]].set_visible(False)
