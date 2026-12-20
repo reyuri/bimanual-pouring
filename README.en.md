@@ -59,8 +59,8 @@ Mode 0 provided a reliable way to generate data. At the end of each run, the con
 
 | Direction | Nominal | Grasp correction | Pour alignment correction | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Right blue → left red | 50 | 12 | 13 | 75 |
-| Left red → right blue | 50 | 12 | 13 | 75 |
+| Right → Left | 50 | 12 | 13 | 75 |
+| Left → Right | 50 | 12 | 13 | 75 |
 | **Total** | **100** | **24** | **26** | **150** |
 
 **Initial positions.** The observed X and Y spans were **113.8 × 82.8 mm** for the left cup and **122.6 × 92.4 mm** for the right. Each point represents one initial estimate. Each axis starts at the minimum for that cup. [Position and offset data](data/cup_positions.csv)
@@ -109,12 +109,15 @@ A different cup can require retuning the radius prior, depth thresholds and alig
 
 Mode 0 generated the demonstrations. Modes 1–3 used the same frozen 8k checkpoint with increasing execution support.
 
-| Mode | Controller | Observations |
-| --- | --- | --- |
-| **0 · Visual control** | Perception, paired planning, independent grasp checks and online tracking | 151/164 collection attempts accepted across both directions |
-| **1 · π0.5** | Policy actions with low-level limits and streaming | Both runs stopped on stalls. A missed grasp could go undetected through lifting |
-| **2 · Alignment** | Geometry handles pre-grasp and high alignment through 65° of tilt, then hands back to π0.5 | 1 return home, 2 stall stops, 1 placement planning error |
-| **3 · FastHarness** | Adds collision checks, gripper guards, stall recovery and soft placement | 2 returns home and 2 stall stops across four runs including a shifted-cup trial |
+<table>
+<thead><tr><th width="180">Mode</th><th>Controller</th><th>Observations</th></tr></thead>
+<tbody>
+<tr><td><strong>0&nbsp;·&nbsp;Visual&nbsp;control</strong></td><td>Perception, paired planning, independent grasp checks and online tracking</td><td>151/164 collection attempts accepted across both directions</td></tr>
+<tr><td><strong>1&nbsp;·&nbsp;π0.5</strong></td><td>Policy actions with low-level limits and streaming</td><td>Both runs stopped on stalls. A missed grasp could go undetected through lifting</td></tr>
+<tr><td><strong>2&nbsp;·&nbsp;Alignment</strong></td><td>Geometry handles pre-grasp and high alignment through 65° of tilt, then hands back to π0.5</td><td>1 return home, 2 stall stops, 1 placement planning error</td></tr>
+<tr><td><strong>3&nbsp;·&nbsp;FastHarness</strong></td><td>Adds collision checks, gripper guards, stall recovery and soft placement</td><td>2 returns home and 2 stall stops across four runs including a shifted-cup trial</td></tr>
+</tbody>
+</table>
 
 The [10 right-to-left development runs](data/rollouts.csv) used different settings. Returning home is a controller end state and does not establish successful transfer.
 
