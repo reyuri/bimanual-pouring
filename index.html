@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bimanual Pouring · 双臂协同倾倒</title>
+<title>Bimanual Pouring · 双臂协同倒水</title>
 <style>
 :root{color-scheme:light;--ink:#122944;--teal:#00796e;--gray:#475f76;--line:#d6e1e6}
 *{box-sizing:border-box}
@@ -39,20 +39,20 @@ summary{cursor:pointer;color:var(--teal)}
 <header><strong>REYURI　/　ROBOTICS</strong><nav><a href="https://github.com/reyuri/bimanual-pouring">GitHub</a>　<a href="https://github.com/reyuri/bimanual-pouring/blob/main/README.en.md">English</a></nav></header>
 <main>
 <h1>Bimanual Pouring</h1>
-<p><strong>基于多视角视觉感知与 π0.5 的双臂协同操作及真机闭环系统</strong></p>
-<p>在 <strong>ZDL 14-DOF 双臂</strong>上实现两只奶茶杯之间的双向倾倒。左右臂各 7 轴，加上两个夹爪，共 16 维控制。平台采用 RK3588 DDS 主控板和三路 RealSense 相机，头部为 D455，左右腕各一台 D405。杯内用纸团模拟液体。</p>
+<p><strong>基于多视角视觉感知与 π0.5 的双臂协同倒水真机闭环系统</strong></p>
+<p>用 <strong>ZDL 14-DOF 双臂</strong>抓起两只奶茶杯，实现双向倒水。左右臂各 7 轴，加上两个夹爪，共 16 维控制。平台采用 RK3588 DDS 主控板和三路 RealSense 相机，头部为 D455，左右腕各一台 D405。杯内用纸团模拟液体。</p>
 <p>用视觉控制器自动采集 <strong>150 条真机示范</strong>，在单卡 A100 上完成 π0.5 LoRA 微调，再部署到 Jetson Thor，接入双臂真机做闭环测试。</p>
 <h2>成果展示</h2><div class="show"><div>
-<p><strong>左 · 动态追杯　7–14 s　｜　右 · 双臂倾倒　26–40 s</strong><br>
+<p><strong>左 · 动态追杯　7–14 s　｜　右 · 双臂倒水　26–40 s</strong><br>
 原速回放。两只霸王茶姬奶茶杯内用纸团模拟水，便于观察转移过程。</p>
 <video controls muted playsinline preload="metadata" poster="media/track-and-pour.jpg" src="media/track-and-pour.mp4" aria-label="track-and-pour"></video>
 
-</div><div><p><strong>完整流程 · 2×</strong>　从接近、移杯追抓到倾倒、回正和放置，原片 56.8 秒。</p>
+</div><div><p><strong>完整流程 · 2×</strong>　从接近、移杯追抓到倒水、回正和放置，原片 56.8 秒。</p>
 <video controls muted playsinline preload="metadata" poster="media/tracking.jpg" src="media/tracking.mp4" aria-label="tracking"></video>
 
 </div></div><h2>01　系统架构</h2>
 <p>两条路线共用同一套双臂控制接口。视觉控制器既能独立完成任务，也为 π0.5 生成训练数据。策略上机后，控制端根据执行状态决定何时接管、何时交回策略。</p>
-<p><img alt="视觉路线自动采集示范，VLA 路线使用示范微调，最终共用 100 Hz 底层运控" src="results/system.png" /></p>
+<p><img alt="双臂协同倒水系统架构，视觉控制与 VLA 策略共用 100 Hz 底层运控" src="results/system.png" /></p>
 <table>
 <thead>
 <tr>
@@ -82,22 +82,22 @@ summary{cursor:pointer;color:var(--teal)}
 <tbody>
 <tr><td>头部粗定位</td><td>D455 累积 5 帧点云，保留桌面上方 25–165 mm 的点并去除离群点。相机主要看到杯子前壁，直接取中值会偏向相机。沿视线取杯壁点的第 10 百分位，再补偿 38 mm 杯半径，估计杯心。</td></tr>
 <tr><td>双腕精定位</td><td>到达预抓位后，在两侧 D405 图像中用 <strong>YOLO11n-seg</strong> 分割目标，结合掩码内的深度重估杯心。用图像采集时刻的关节角做正运动学，将结果转换到基座坐标系。</td></tr>
-<tr><td>触杯与验抓</td><td>两臂独立监测夹爪两指间的深度。连续两帧达到近距阈值就停止前进，左侧 64 mm、右侧 65 mm。闭爪后和起倒前分别以 90 mm、92 mm 为上限复查，减少空抓。</td></tr>
-<tr><td>协同倾倒</td><td>按任务方向分配持杯臂和倾倒臂，联合求解双臂逆运动学，检查整段路径的碰撞间隙。接收杯保持稳定，另一只杯靠近、倾倒、回正，两臂再协同放回。</td></tr>
+<tr><td>触杯与验抓</td><td>两臂独立监测夹爪两指间的深度。连续两帧达到近距阈值就停止前进，左侧 64 mm、右侧 65 mm。闭爪后和倒水前分别以 90 mm、92 mm 为上限复查，减少空抓。</td></tr>
+<tr><td>协同倒水</td><td>按指令确定哪只手臂倒水、哪只手臂接水。联合求解双臂逆运动学，检查整段路径的碰撞间隙。接水侧保持杯子稳定，倒水侧靠近杯口、倒水、回正，最后两臂协同放回杯子。</td></tr>
 </tbody>
 </table>
 
 <p><strong>运动中如何追杯？</strong> 当夹爪距目标至少 42 mm、腕部检测到杯心变化达到 8 mm 时，重新规划尚未到位一侧的抓取路径。单次修正上限为 95 mm。新路径通过间隙检查后直接接入当前轨迹，另一侧已到位的夹爪保持位置。开场录像展示了这一过程。<a href="scripts/control_core.py">几何与拼接代码</a></p>
-<p><img alt="在线目标更新与倾倒速度选择" src="results/control.png" /></p>
-<p><em>图 2　左图展示<a href="data/splices.json">连续三次更新抓取目标</a>时，杯心估计相对初始位置的变化。右图比较<a href="data/pour.csv">不同速度下的倾倒与回正</a>，越靠左耗时越短，越靠下峰值关节误差越小。</em></p>
-<p><strong>为什么选 0.25 rad/s？</strong> 采用连续轨迹后，倾倒与回正从 24.58 s 缩短到 <strong>14.92 s（−39.3%）</strong>，峰值跟踪误差也从 0.0966 降至 0.0892 rad。提速到 0.29 rad/s 只再节省 1.89 s，峰值误差却升至 0.1051 rad。</p>
+<p><img alt="在线目标更新与倒水速度选择" src="results/control.png" /></p>
+<p><em>图 2　左图展示<a href="data/splices.json">连续三次更新抓取目标</a>时，杯心估计相对初始位置的变化。右图比较<a href="data/pour.csv">不同速度下的倒水与回正</a>，越靠左耗时越短，越靠下峰值关节误差越小。</em></p>
+<p><strong>为什么选 0.25 rad/s？</strong> 采用连续轨迹后，倒水与回正耗时从 24.58 s 缩短到 <strong>14.92 s（−39.3%）</strong>，峰值跟踪误差也从 0.0966 降至 0.0892 rad。提速到 0.29 rad/s 只再节省 1.89 s，峰值误差却升至 0.1051 rad。</p>
 <h2>03　自动采集数据集</h2>
-<p>方案零能稳定抓取、倾倒和放回，因此可以直接用作自动采集程序。每轮放杯前，程序随机采样下一轮杯位，同时检查放置路径和下一轮抓取是否可行。这样既能连续采集，也能主动加入偏移，让示范包含从偏差中恢复的动作。</p>
+<p>方案零能稳定完成抓杯、倒水和放杯，因此可以直接用作自动采集程序。每轮放杯前，程序随机采样下一轮杯位，同时检查放置路径和下一轮抓取是否可行。这样既能连续采集，也能主动加入偏移，让示范包含从偏差中恢复的动作。</p>
 <p><a href="https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150"><strong>Dual-Arm Pouring 150 · Hugging Face</strong></a>　LeRobot v3.0 · 15 Hz · 166,755 帧 · 3.09 小时</p>
 <table>
 <thead>
 <tr>
-<th>倾倒方向</th>
+<th>倒水方向</th>
 <th style="text-align: right;">常规轨迹</th>
 <th style="text-align: right;">抓取纠偏</th>
 <th style="text-align: right;">高位对准纠偏</th>
@@ -106,14 +106,14 @@ summary{cursor:pointer;color:var(--teal)}
 </thead>
 <tbody>
 <tr>
-<td>右蓝 → 左红</td>
+<td>右 → 左</td>
 <td style="text-align: right;">50</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">13</td>
 <td style="text-align: right;">75</td>
 </tr>
 <tr>
-<td>左红 → 右蓝</td>
+<td>左 → 右</td>
 <td style="text-align: right;">50</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">13</td>
@@ -130,14 +130,14 @@ summary{cursor:pointer;color:var(--teal)}
 </table>
 <p><strong>杯位覆盖。</strong> 150 条示范中，左杯初始位置的 X、Y 跨度为 <strong>113.8 × 82.8 mm</strong>，右杯为 <strong>122.6 × 92.4 mm</strong>。下图每个点对应一次采集开始时的杯心估计。两侧分别以各轴最小值为起点。<a href="data/cup_positions.csv">杯位与纠偏记录</a></p>
 <p><img alt="左杯与右杯各 150 个起始杯位的分布" src="results/positions.png" /></p>
-<p><strong>主动纠偏。</strong> 24 条抓取纠偏示范先让倾倒臂横向偏离目标 <strong>16.6–23.9 mm</strong>，再重新对准。另 26 条在高位对准时加入 <strong>28.5–53.5 mm</strong> 的三维偏移，再修正两杯的相对位置。</p>
+<p><strong>主动纠偏。</strong> 24 条抓取纠偏示范先让倒水侧手臂横向偏离目标 <strong>16.6–23.9 mm</strong>，再重新对准。另 26 条在高位对准时加入 <strong>28.5–53.5 mm</strong> 的三维偏移，再修正两杯的相对位置。</p>
 <p><strong>首条示范 · 原速</strong>　从左到右为头部 D455、左腕 D405、右腕 D405。三路 640 × 480 RGB 与 16 维实测状态、同序控制目标同步记录。两种方向共使用 8 种英文指令。<a href="dataset/README.md">数据字段</a> · <a href="dataset/split.json">训练划分</a></p>
 <video controls muted playsinline preload="metadata" poster="media/three-views.jpg" src="media/three-views.mp4" aria-label="three-views"></video>
 
 <details>
 <summary>播放器加载异常时，展开查看完整三视角动图</summary>
 
-<img src="media/three-views.webp" alt="首条双臂倾倒示范的三路同步画面">
+<img src="media/three-views.webp" alt="首条双臂倒水示范的三路同步画面">
 
 </details>
 
@@ -158,40 +158,19 @@ summary{cursor:pointer;color:var(--teal)}
 <p><img alt="关节误差与夹爪切换误差，绿色为部署的 8k" src="results/selection.png" /></p>
 <p>夹爪闭合太晚可能抓空，过早打开则会掉杯。相比 10k，8k 的整块关节 MAE 高 2.9%，但开合切换窗口 MAE 从 0.1442 降到 0.1031，低 <strong>28.5%</strong>。<a href="results/README.md">评估方法</a></p>
 <h3>已有约 92% 的采集验收率，为什么还要训练 π0.5？</h3>
-<p>换一只杯子，38 mm 的杯半径先验、指间深度阈值和杯口对接姿态都可能需要重调。视觉控制器既提供了可检查的基线，也能低成本生成包含纠偏动作的示范。训练 π0.5 是为了验证同一个策略能否根据语言切换倾倒方向、根据观测调整动作，并找出哪些阶段仍需要几何控制。</p>
+<p>换一只杯子，38 mm 的杯半径先验、指间深度阈值和杯口对接姿态都可能需要重调。视觉控制器既提供了可检查的基线，也能低成本生成包含纠偏动作的示范。训练 π0.5 是为了验证同一个策略能否根据语言切换倒水方向、根据观测调整动作，并找出哪些阶段仍需要几何控制。</p>
 <h2>05　四套真机方案</h2>
 <p>方案零提供示范和控制基线。方案一至三共用冻结的 8k 权重，逐步增加执行端的辅助。</p>
 <table>
-<thead>
-<tr>
-<th>方案</th>
-<th>控制分工</th>
-<th>真机记录</th>
-</tr>
-</thead>
+<thead><tr><th width="180">方案</th><th>控制分工</th><th>真机记录</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>零 · 传统视觉</strong></td>
-<td>视觉定位、双臂规划、独立验抓与在线追杯</td>
-<td>采集验收通过 151/164，支持双向倾倒</td>
-</tr>
-<tr>
-<td><strong>一 · 纯 π0.5</strong></td>
-<td>模型决定动作，底层限幅并连续执行</td>
-<td>2 次均触发停滞保护，出现空抓后继续抬升</td>
-</tr>
-<tr>
-<td><strong>二 · 视觉对准</strong></td>
-<td>几何控制接管预抓与高位对准，起倒至 65° 后交回 π0.5</td>
-<td>1 次回到原位、2 次停滞、1 次放置规划异常</td>
-</tr>
-<tr>
-<td><strong>三 · FastHarness</strong></td>
-<td>在方案二上增加动作预审、异常开合拦截、停滞回正与软放置</td>
-<td>含移杯测试共 4 次，2 次回到原位、2 次停滞</td>
-</tr>
+<tr><td><strong>零&nbsp;·&nbsp;传统视觉</strong></td><td>视觉定位、双臂规划、独立验抓与在线追杯</td><td>采集验收通过 151/164，支持双向倒水</td></tr>
+<tr><td><strong>一&nbsp;·&nbsp;纯&nbsp;π0.5</strong></td><td>模型决定动作，底层限幅并连续执行</td><td>2 次均触发停滞保护，出现空抓后继续抬升</td></tr>
+<tr><td><strong>二&nbsp;·&nbsp;视觉对准</strong></td><td>几何控制接管预抓与高位对准，杯子倾斜至 65° 后交回 π0.5</td><td>1 次回到原位、2 次停滞、1 次放置规划异常</td></tr>
+<tr><td><strong>三&nbsp;·&nbsp;FastHarness</strong></td><td>在方案二上增加动作预审、异常开合拦截、停滞回正与软放置</td><td>含移杯测试共 4 次，2 次回到原位、2 次停滞</td></tr>
 </tbody>
 </table>
+
 <p><a href="data/rollouts.csv">10 次右倒左调试</a>记录了不同配置的程序末态。回到原位不代表纸团已成功转移。</p>
 <h3>Jetson Thor 端侧推理</h3>
 <p><a href="data/stream_runs.csv">10 次流式测试</a>中，单次运行的平均推理时延为 <strong>117.0–118.3 ms</strong>。最快的一次包含 35 次请求，平均推理 <strong>117.0 ms</strong>，平均往返 <strong>125.2 ms</strong>。按 15 Hz 执行 6 步动作约需 400 ms，控制端可以在当前动作结束前拿到下一块预测，减少停顿。</p>
@@ -223,8 +202,8 @@ summary{cursor:pointer;color:var(--teal)}
 <td>用同义句替换主指令，同组帧的关节 MAE 增加 <strong>0.51 mrad</strong>。这些改写在训练数据中出现过。</td>
 </tr>
 <tr>
-<td><strong>倾倒方向</strong></td>
-<td>固定图像、状态和采样噪声，只对调左右倾倒指令。40 个对照点中，24 个的动作变化方向与示范参考一致，方向区分仍有提升空间。</td>
+<td><strong>倒水方向</strong></td>
+<td>固定图像、状态和采样噪声，只对调左右倒水指令。40 个对照点中，24 个的动作变化方向与示范参考一致，方向区分仍有提升空间。</td>
 </tr>
 <tr>
 <td><strong>真机移杯</strong></td>
@@ -233,7 +212,7 @@ summary{cursor:pointer;color:var(--teal)}
 </tbody>
 </table>
 <p>前三项来自 <a href="data/robustness.json">8k 离线验证</a>，反映固定杯型下的策略表现。真机移杯包含视觉接管，尚未开展跨杯型和大范围扰动的系统测试。</p>
-<h2>06　下一步</h2>
+<h2>06　下一步计划</h2>
 <ul>
 <li><strong>配对测试</strong>　冻结权重与标定，逐项改变杯径、杯高、初始位置与移杯幅度，在相同条件下双向比较四套方案。</li>
 <li><strong>分阶段评分</strong>　记录双杯抓稳、纸团转移、无碰撞放回、接管阶段和耗时，分别统计无接管成功率与系统完成率。</li>
