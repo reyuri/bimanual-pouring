@@ -1,6 +1,6 @@
 # Bimanual Pouring
 
-[中文](README.md) · [Dataset](https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150) · [Evidence and limits](results/README.md)
+[中文](README.md) · [Interactive telemetry](https://reyuri.github.io/bimanual-pouring/?lang=en#servo) · [Dataset](https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150) · [Evidence and limits](results/README.md)
 
 **Real-world bimanual manipulation with multi-view perception and π0.5**
 
@@ -79,7 +79,7 @@ Both approaches share one control interface. The vision controller executes the 
 
 Across four speeds, peak error is almost proportional to speed, with a slope of 0.358 s and R² = 0.997. Shifting the command by 324 – 344 ms removes 93% – 95% of the RMS error on the right J5. The arm follows the same path and simply arrives later.
 
-This result comes from re-analyzing the telemetry after the project and points to the next step. Shape error is already small, so shorten the delay or send commands earlier. Estimate the lag as **delay × speed** before raising the speed, and let it decay before any motion that needs precise alignment. [Script](scripts/servo_lag.py)
+This result comes from re-analyzing the telemetry after the project and points to the next step. Shape error is already small, so shorten the delay or send commands earlier. Estimate the lag as **delay × speed** before raising the speed, and let it decay before any motion that needs precise alignment. [Script](scripts/servo_lag.py) · [Drag the delay on the web page](https://reyuri.github.io/bimanual-pouring/?lang=en#servo)
 
 ### C++ streaming core
 

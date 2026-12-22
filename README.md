@@ -1,6 +1,6 @@
 # Bimanual Pouring
 
-[English](README.en.md) · [数据集](https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150) · [证据与复现边界](results/README.md)
+[English](README.en.md) · [交互式遥测](https://reyuri.github.io/bimanual-pouring/#servo) · [数据集](https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150) · [证据与复现边界](results/README.md)
 
 **基于多视角视觉感知与 π0.5 的双臂协同倒水真机闭环系统**
 
@@ -79,7 +79,7 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 
 四档速度下，峰值误差几乎与速度成正比，比例系数为 0.358 s，R² = 0.997。把指令整体后移 324 – 344 ms，右臂 J5 的均方根误差降低 93% – 95%。机械臂走的是同一条路径，只是到得更晚。
 
-这是项目结束后重新分析遥测得到的结论，为后续提速给出了方向：形状误差已经很小，应优先缩短时延或提前下发指令。提速前可用**时延 × 速度**估算滞后量，需要精确对准的动作等滞后归零再执行。[计算脚本](scripts/servo_lag.py)
+这是项目结束后重新分析遥测得到的结论，为后续提速给出了方向：形状误差已经很小，应优先缩短时延或提前下发指令。提速前可用**时延 × 速度**估算滞后量，需要精确对准的动作等滞后归零再执行。[计算脚本](scripts/servo_lag.py) · [网页中可拖动时延查看误差变化](https://reyuri.github.io/bimanual-pouring/#servo)
 
 ### C++ 流式控制核心
 
