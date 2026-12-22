@@ -6,9 +6,8 @@ from math import dist
 from pathlib import Path
 
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+
+import servo_lag
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -101,6 +100,24 @@ def pour_stats(trace):
                 j5_span_rad=round(float(np.ptp([float(r["j5_delta_rad"]) for r in trace])), 6))
 
 
+def loop_report():
+    timing = rows("loop_timing.csv")
+    hist = rows("loop_histogram.csv")
+    ticks, gaps = (sum(int(r[k]) for r in timing) for k in ("ticks", "gaps_over_50ms"))
+    require(sum(int(r["count"]) for r in hist) == ticks - gaps - len(timing), "Histogram does not match recordings")
+    return dict(ticks=ticks, p99_ms=max(float(r["p99_ms"]) for r in timing), max_ms=max(float(r["max_ms"]) for r in timing))
+
+
+def checkpoint_report():
+    bench = rows("checkpoint_bench.csv")
+    require(all(int(r["micro_batch"])*int(r["accumulation"]) == 32 for r in bench), "Batch mismatch")
+    done = [r for r in bench if r["status"] == "OK"]
+    best = min(done, key=lambda r: float(r["seconds_per_update"]))
+    return dict(configurations=len(bench), out_of_memory=len(bench)-len(done), best_s=float(best["seconds_per_update"]),
+                best_peak_gb=float(best["peak_gb"]), nested_s=float(done[0]["seconds_per_update"]),
+                nested_forwards=int(done[0]["layer0_forwards"]))
+
+
 def rollout_report():
     hybrid = read(DATA / "hybrid.json")
     records = rows("latency.csv")
@@ -170,79 +187,18 @@ def robustness_report():
 
 def main():
     OUT.mkdir(exist_ok=True)
-    points, approach = tracking_report()
+    _, approach = tracking_report()
     samples = rows("pour.csv")
     stats = {run: pour_stats([r for r in samples if r["run"] == run])
              for run in ("baseline", "0.14", "0.22", "0.25", "0.29")}
     gain = 100 * (1 - stats["0.25"]["duration_s"] / stats["baseline"]["duration_s"])
     report = dict(collection=attempts_report(), approach=approach, pour=stats,
                   duration_reduction_pct=round(gain, 2), rollout=rollout_report(), validation=compare(),
-                  robustness=robustness_report())
+                  robustness=robustness_report(), loop=loop_report(), checkpointing=checkpoint_report(),
+                  servo=dict(zip(("runs", "fit"), servo_lag.table())))
     summary = json.dumps(report, indent=2)
     print(summary)
     (OUT / "summary.json").write_bytes(summary.encode() + bytes([10]))
-    plot(points, {k: (v["duration_s"], v["peak_rad"]) for k, v in stats.items()})
-    plot_selection()
-
-
-def plot(points, stats):
-    ink, teal, gray, orange = "#122944", "#007e73", "#597086", "#bd5321"
-    plt.rcParams.update({"font.size": 11, "text.color": ink, "axes.labelcolor": gray,
-                         "xtick.color": gray, "ytick.color": gray, "axes.edgecolor": "#cedde3"})
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 4.1))
-    fig.subplots_adjust(left=.073, right=.97, bottom=.19, top=.76, wspace=.30)
-    for a, title, subtitle in [
-        (ax, "Online target updates", "Left cup   /   relative XY   /   3 accepted splices"),
-        (bx, "Pour and return", "Time vs. peak error   /   lower left is better")]:
-        a.set_title(title, loc="left", pad=34, fontsize=16, color=ink, weight="bold")
-        a.text(0, 1.06, subtitle, transform=a.transAxes, color=gray, fontsize=10)
-        a.spines[["top", "right"]].set_visible(False)
-        a.grid(color="#e2eaee", lw=.8)
-        a.set_axisbelow(True)
-    y = [1000*dist(points[0], p) for p in points]
-    ax.plot(range(4), y, "o-", lw=2.8, ms=8, color=teal)
-    ax.set(xticks=range(4), xticklabels=["Initial", "Update 1", "Update 2", "Update 3"],
-           ylabel="Distance from initial XY (mm)", ylim=(-12, 132), xlim=(-.25, 3.35))
-    for i, v in enumerate(y):
-        ax.annotate(f"{v:.1f}", (i, v), xytext=(0, 11), textcoords="offset points",
-                    ha="center", color=teal, weight="bold")
-    bx.set(xlabel="Elapsed time (s)", ylabel="Peak tracking error (rad)", xlim=(11,29), ylim=(.038,.121))
-    for name, (t, peak) in stats.items():
-        color = teal if name == "0.25" else orange if name == "baseline" else gray
-        bx.scatter(t, peak, s=88, color=color)
-        label = "S-curve" if name == "baseline" else name + " rad/s"
-        bx.annotate(label, (t, peak), xytext=(8, 5), textcoords="offset points",
-                    fontsize=10, color=color, weight="bold")
-    fig.savefig(OUT / "control.png", dpi=165)
-    plt.close(fig)
-
-
-def plot_selection():
-    """Show the ranking reversal without mixing joint and gripper units."""
-    models = {r["model"]: r for r in rows("validation.csv")}
-    ids = ["007000", "008000", "009000", "010000", "swa_top2"]
-    labels = ["7k", "8k", "9k", "10k", "SWA"]
-    fig, axes = plt.subplots(1, 2, figsize=(12, 3.55))
-    fig.subplots_adjust(left=.075, right=.97, top=.72, bottom=.13, wspace=.21)
-    for ax, key, title, scale, unit in [
-        (axes[0], "arm_mae_mean", "Joint targets", 1000, "Full chunk MAE  /  mrad"),
-        (axes[1], "gripper_trans_mae", "Gripper transitions", 1, "Switch window MAE  /  command units"),
-    ]:
-        ax.set_title(title, loc="left", weight="bold", fontsize=16, pad=32)
-        ax.text(0, 1.07, unit + "  /  lower is better", transform=ax.transAxes, color="#597086")
-        values = [scale*float(models[k][key]) for k in ids]
-        ax.set_ylim(0, 1.22*max(values))
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", color="#e2eaee")
-        for edge in ("top", "right", "left"):
-            ax.spines[edge].set_visible(False)
-        for label, v in zip(labels, values):
-            color = "#007e73" if label == "8k" else "#9eb3c6"
-            bars = ax.bar(label, v, width=.64, color=color)
-            ax.bar_label(bars, fmt="%.3f", padding=4, weight="bold",
-                         color="#007e73" if label == "8k" else "#425972")
-    fig.savefig(OUT / "selection.png", dpi=155)
-    plt.close(fig)
 
 
 if __name__ == "__main__":

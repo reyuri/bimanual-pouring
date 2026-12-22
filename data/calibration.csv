@@ -1,0 +1,4 @@
+camera,mount,fit_rms_px,heldout_translation_mean_mm,heldout_translation_max_mm,heldout_rotation_mean_deg,heldout_rotation_max_deg
+head D455,fixed,0.2233,5.421,8.705,0.3396,0.5715
+left D405,wrist,0.0841,0.782,0.903,0.08,0.1284
+right D405,wrist,0.1258,1.0,1.222,0.0828,0.1063

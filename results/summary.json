@@ -148,5 +148,58 @@
       "start_deg": 109.553,
       "end_deg": 0.0
     }
+  },
+  "loop": {
+    "ticks": 45759,
+    "p99_ms": 10.181,
+    "max_ms": 10.282
+  },
+  "checkpointing": {
+    "configurations": 9,
+    "out_of_memory": 3,
+    "best_s": 2.662,
+    "best_peak_gb": 34.91,
+    "nested_s": 4.314,
+    "nested_forwards": 3
+  },
+  "servo": {
+    "runs": [
+      {
+        "speed_rad_s": 0.14,
+        "duration_s": 25.89,
+        "peak_error_rad": 0.0499,
+        "lag_ms": 324,
+        "aligned_rms_rad": 0.0022,
+        "raw_rms_rad": 0.0444
+      },
+      {
+        "speed_rad_s": 0.22,
+        "duration_s": 16.8,
+        "peak_error_rad": 0.0772,
+        "lag_ms": 334,
+        "aligned_rms_rad": 0.0041,
+        "raw_rms_rad": 0.0713
+      },
+      {
+        "speed_rad_s": 0.25,
+        "duration_s": 14.92,
+        "peak_error_rad": 0.0892,
+        "lag_ms": 340,
+        "aligned_rms_rad": 0.0051,
+        "raw_rms_rad": 0.0817
+      },
+      {
+        "speed_rad_s": 0.29,
+        "duration_s": 13.03,
+        "peak_error_rad": 0.1051,
+        "lag_ms": 344,
+        "aligned_rms_rad": 0.0065,
+        "raw_rms_rad": 0.0956
+      }
+    ],
+    "fit": {
+      "peak_error_per_speed_s": 0.3576,
+      "r2": 0.9974
+    }
   }
 }

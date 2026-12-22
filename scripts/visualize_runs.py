@@ -1,5 +1,4 @@
-"""Plot observed start positions and the cycle-39 recovery plan from anonymized logs."""
-import csv
+"""Animate the cycle-39 recovery plan from anonymized logs."""
 from pathlib import Path
 
 import matplotlib
@@ -11,27 +10,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 INK, GRAY, TEAL = "#142e48", "#466077", "#007e73"
-BLUE, RED = "#2262af", "#bf4843"
+BLUE = "#2262af"
 plt.rcParams.update({"text.color": INK, "axes.edgecolor": "#cbdbe5", "axes.labelcolor": GRAY,
                      "xtick.color": GRAY, "ytick.color": GRAY, "font.size": 11})
-
-
-def coordinates():
-    with (ROOT / "data/cup_positions.csv").open() as f:
-        rows = list(csv.DictReader(f))
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.55))
-    fig.subplots_adjust(left=.085, bottom=.17, right=.97, top=.79, wspace=.23)
-    for ax, side, name, color in zip(axes, "lr", ("Left cup", "Right cup"), (RED, BLUE)):
-        x, y = np.array([[float(r[side+k]) for k in "xy"] for r in rows]).T
-        ax.set_axisbelow(True)
-        ax.grid(color="#e5edf1")
-        ax.scatter(x, y, s=26, color=color, alpha=.76, lw=0)
-        ax.set(xlim=(-4, 128), ylim=(-4, 98), xlabel="Relative X (mm)", ylabel="Relative Y (mm)")
-        ax.set_title(name, loc="left", fontsize=16, fontweight="bold", pad=30, color=color)
-        ax.text(0, 1.045, f"{len(x)} starts     /     X span {np.ptp(x):.1f} mm     /     Y span {np.ptp(y):.1f} mm",
-                transform=ax.transAxes, fontsize=11, color=GRAY)
-    fig.savefig(ROOT / "results/positions.png", dpi=200)
-    plt.close(fig)
 
 
 def recovery():
@@ -79,5 +60,4 @@ def recovery():
 
 
 if __name__ == "__main__":
-    coordinates()
     recovery()

@@ -1,6 +1,8 @@
 # Bimanual Pouring
 
-**基于多视角视觉感知与 π0.5 的双臂协同倒水真机闭环系统**　[English](README.en.md)
+[English](README.en.md) · [数据集](https://huggingface.co/datasets/reyqiao/dual-arm-pouring-150) · [证据与复现边界](results/README.md)
+
+**基于多视角视觉感知与 π0.5 的双臂协同倒水真机闭环系统**
 
 用 **ZDL 14-DOF 双臂**抓起两只奶茶杯，实现双向倒水。左右臂各 7 轴，加上两个夹爪，共 16 维控制。平台采用 RK3588 DDS 主控板和三路 RealSense 相机，头部为 D455，左右腕各一台 D405。杯内用纸团模拟液体。
 
@@ -17,11 +19,25 @@ https://github.com/user-attachments/assets/766b7c3e-765d-4c79-8981-1ea4a7362702
 
 https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 
+### 真机上暴露的六个问题
+
+| 现象 | 证据 | 处理方式 |
+|---|---|---|
+| 倒水倒到一半突然冻结 | 流控看门狗固定 1.8 s，而一条倒水轨迹更长 | [时限随轨迹时长变化，C++ 测试复现冻结与修复](#c-流式控制核心) |
+| 跟踪误差随速度线性增大 | 平移约 0.34 s 后，均方根误差从 **81.7 降到 5.1 mrad** | [复盘定位到伺服时延，提速时可按时延 × 速度估算滞后](#跟踪误差从哪里来) |
+| 轨迹衔接处反复停顿 | 分段执行 24.58 s，连续执行 **14.92 s** | [120 ms 余弦拼接，保持同一个 100 Hz 会话](#02方案零--传统视觉实现) |
+| 单步训练慢，显存却有富余 | 嵌套重计算让每层前向执行 **3 次** | [拆除嵌套，改用小微批量累积，吞吐 +81%](#单卡吞吐优化) |
+| 关节误差最低的检查点不适合上机 | 9k 关节最准，8k 的夹爪切换误差低 **24%** | [按任务最脆弱的环节选点](#04π05-微调与模型选择) |
+| 推理慢于动作执行，机械臂走走停停 | 早期每次推理 462 ms，执行窗口只有 400 ms | [前缀与去噪拆成两张图，去噪减到 4 步，降到 **117 ms**](#jetson-thor-端侧推理) |
+
 ## 01　系统架构
 
 两条路线共用同一套双臂控制接口。视觉控制器既能独立完成任务，也为 π0.5 生成训练数据。策略上机后，控制端根据执行状态决定何时接管、何时交回策略。
 
-![双臂协同倒水系统架构，视觉控制与 VLA 策略共用 100 Hz 底层运控](results/system.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/system.zh.dark.svg">
+  <img src="results/fig/system.zh.light.svg" alt="真机闭环、策略支路、数据与训练三条链路，共用 100 Hz 流式控制">
+</picture>
 
 | 计算平台 | 职责 |
 | --- | --- |
@@ -45,11 +61,50 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 
 **运动中如何追杯？** 当夹爪距目标至少 42 mm、腕部检测到杯心变化达到 8 mm 时，重新规划尚未到位一侧的抓取路径。单次修正上限为 95 mm。新路径通过间隙检查后直接接入当前轨迹，另一侧已到位的夹爪保持位置。开场录像展示了这一过程。[几何与拼接代码](scripts/control_core.py)
 
-![在线目标更新与倒水速度选择](results/control.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/control.zh.dark.svg">
+  <img src="results/fig/control.zh.light.svg" alt="左：接近途中三次更新抓取目标。右：不同速度下倒水与回正的耗时与峰值误差">
+</picture>
 
-*图 2　左图展示[连续三次更新抓取目标](data/splices.json)时，杯心估计相对初始位置的变化。右图比较[不同速度下的倒水与回正](data/pour.csv)，越靠左耗时越短，越靠下峰值关节误差越小。*
+<sub>左图数据：[三次目标更新](data/splices.json)。右图数据：[倒水与回正遥测](data/pour.csv)，每档速度一次录制。</sub>
 
 **为什么选 0.25 rad/s？** 采用连续轨迹后，倒水与回正耗时从 24.58 s 缩短到 **14.92 s（−39.3%）**，峰值跟踪误差也从 0.0966 降至 0.0892 rad。提速到 0.29 rad/s 只再节省 1.89 s，峰值误差却升至 0.1051 rad。
+
+### 跟踪误差从哪里来？
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/servo.zh.dark.svg">
+  <img src="results/fig/servo.zh.light.svg" alt="左：指令与实测的 J5 转角。右：补偿时延前后的均方根误差">
+</picture>
+
+四档速度下，峰值误差几乎与速度成正比，比例系数为 0.358 s，R² = 0.997。把指令整体后移 324 – 344 ms，右臂 J5 的均方根误差降低 93% – 95%。机械臂走的是同一条路径，只是到得更晚。
+
+这是项目结束后重新分析遥测得到的结论，为后续提速给出了方向：形状误差已经很小，应优先缩短时延或提前下发指令。提速前可用**时延 × 速度**估算滞后量，需要精确对准的动作等滞后归零再执行。[计算脚本](scripts/servo_lag.py)
+
+### C++ 流式控制核心
+
+[stream_core.hpp](control/stream_core.hpp) 是从真机控制程序中整理出的独立实现，不依赖机器人 SDK，单个头文件即可编译。
+
+| 机制 | 作用 |
+|---|---|
+| 双轨迹余弦融合 | 新旧轨迹各按自己的时钟采样，120 ms 内完成过渡，前馈速度包含权重变化项 |
+| 前馈加比例修正 | 目标速度 = 轨迹速度 + 8 × 位置差，再限速 0.34 rad/s、限加速度 2.2 rad/s² |
+| 随轨迹变化的看门狗 | 时限取 max(1.8 s, 轨迹时长 + 1.5 s)，上层失联后减速停住 |
+| 周期钳位 | 单拍时间限制在 1 – 15 ms，回调迟到不会引起大步跳变 |
+
+[测试程序](control/stream_test.cpp)在运动中切换到相差 0.05 rad 的新轨迹，单拍最大位移为 0.0034 rad。换回固定 1.8 s 的看门狗，6 s 的倒水动作停在 0.47 / 1.50 rad，与真机冻结现象一致。
+
+### 相机标定
+
+ChArUco 标定板每台相机采集 22 张，3 张不参与内参拟合。手眼标定用留出姿态检验一致性。
+
+| 相机 | 安装方式 | 内参重投影误差 | 留出姿态平移差，均值 / 最大 | 旋转差，均值 |
+|---|---|---:|---:|---:|
+| 头部 D455 | 固定 | 0.22 px | 5.42 / 8.71 mm | 0.34° |
+| 左腕 D405 | 随臂运动 | 0.08 px | 0.78 / 0.90 mm | 0.08° |
+| 右腕 D405 | 随臂运动 | 0.13 px | 1.00 / 1.22 mm | 0.08° |
+
+头部相机外参经左腕相机传递，误差约为腕部的 5 – 7 倍。因此头部只负责粗定位，进入抓取前必须由腕部重新估计杯心。
 
 ## 03　自动采集数据集
 
@@ -65,7 +120,10 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 
 **杯位覆盖。** 150 条示范中，左杯初始位置的 X、Y 跨度为 **113.8 × 82.8 mm**，右杯为 **122.6 × 92.4 mm**。下图每个点对应一次采集开始时的杯心估计。两侧分别以各轴最小值为起点。[杯位与纠偏记录](data/cup_positions.csv)
 
-![左杯与右杯各 150 个起始杯位的分布](results/positions.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/positions.zh.dark.svg">
+  <img src="results/fig/positions.zh.light.svg" alt="左杯与右杯各 150 个起始杯位，按常规、抓取纠偏、高位对准纠偏着色">
+</picture>
 
 **主动纠偏。** 24 条抓取纠偏示范先让倒水侧手臂横向偏离目标 **16.6–23.9 mm**，再重新对准。另 26 条在高位对准时加入 **28.5–53.5 mm** 的三维偏移，再修正两杯的相对位置。
 
@@ -92,14 +150,27 @@ https://github.com/user-attachments/assets/165a1f84-7b4d-42bc-b7c8-79126189cfda
 <tbody>
 <tr><td><a href="data/action_space.csv">动作表示</a></td><td>在独立的 100 条轨迹先导实验中，改用相对关节目标，570 个评估帧上的首步 MAE 从 0.01185 降至 0.00557 rad，约降 <strong>53%</strong>。</td></tr>
 <tr><td><a href="data/validation.csv">预测长度</a></td><td>在 150 条倒水数据上，30 步和 20 步分别训练 1,000 步。缩短后整块关节 MAE 降低 28.2%，其中包含预测范围缩短的影响。固定比较第 6 步仍降低 <strong>6.9%</strong>，夹爪切换误差则升高 17.3%。</td></tr>
-<tr><td><a href="data/throughput.csv">单卡吞吐</a></td><td>去除嵌套梯度重计算，冻结视觉分支采用 BF16 和 SDPA，将序列上限从 200 调至 112。用微批量 8 × 梯度累积 4 保持有效批量 32，单步耗时从约 4.82 降到 2.662 s，吞吐提升 <strong>81%</strong>。</td></tr>
 <tr><td><a href="data/validation.csv">检查点选择</a></td><td>在 775 个验证帧上比较 7k–10k 及 8k/9k 权重平均（SWA）。9k 的整体关节误差最低，<strong>8k 的夹爪切换误差最低</strong>，因此选择 8k 上机。</td></tr>
 </tbody>
 </table>
 
-![关节误差与夹爪切换误差，绿色为部署的 8k](results/selection.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/selection.zh.dark.svg">
+  <img src="results/fig/selection.zh.light.svg" alt="五个检查点的关节误差与夹爪切换误差，蓝色为部署的 8k">
+</picture>
 
 夹爪闭合太晚可能抓空，过早打开则会掉杯。相比 10k，8k 的整块关节 MAE 高 2.9%，但开合切换窗口 MAE 从 0.1442 降到 0.1031，低 **28.5%**。[评估方法](results/README.md)
+
+### 单卡吞吐优化
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/training.zh.dark.svg">
+  <img src="results/fig/training.zh.light.svg" alt="九种梯度重计算与微批量配置的单步耗时、峰值显存和前向次数">
+</picture>
+
+梯度重计算用时间换显存。框架默认在整个网络外再包一层，反向传播时外层先重算全部 18 层，内层又各重算一次，每层共前向 **3 次**。拆掉外层后降到 2 次。进一步缩小微批量，省下的显存足以关闭重计算，每层只前向 1 次。[最小复现](training/nested_checkpoint.py)中，几种配置的梯度一致，差异在 1e−16 量级。
+
+再加上冻结视觉分支使用 BF16 与 SDPA、序列上限从 200 降到 112，单步耗时从优化前约 4.82 s 降到 **2.662 s**，吞吐提升 **81%**，10,000 步训练用时约 8 小时。[九组配置](data/checkpoint_bench.csv)
 
 ### 已有约 92% 的采集验收率，为什么还要训练 π0.5？
 
@@ -123,13 +194,28 @@ https://github.com/user-attachments/assets/165a1f84-7b4d-42bc-b7c8-79126189cfda
 
 ### Jetson Thor 端侧推理
 
-[10 次流式测试](data/stream_runs.csv)中，单次运行的平均推理时延为 **117.0–118.3 ms**。最快的一次包含 35 次请求，平均推理 **117.0 ms**，平均往返 **125.2 ms**。按 15 Hz 执行 6 步动作约需 400 ms，控制端可以在当前动作结束前拿到下一块预测，减少停顿。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/fig/latency.zh.dark.svg">
+  <img src="results/fig/latency.zh.light.svg" alt="左：10 次流式测试的平均往返时延。右：控制周期分布">
+</picture>
+
+π0.5 每次推理先编码图像与指令，再对动作反复去噪。图像和指令在一次请求内不变，因此只需编码一次，把每层的 K、V 缓存下来，供所有去噪步复用。
+
+| 阶段 | 单次推理 | 主要改动 |
+|---|---:|---|
+| 早期部署 | 462 ms | 160 次请求均值 |
+| 两张编译图，去噪 10 步 | 161 ms | 前缀 79 ms + 去噪 81 ms，三路图像合批编码，融合 LoRA 权重，SDPA，固定序列长度 |
+| 两张编译图，去噪 4 步 | **117 – 118 ms** | [10 次流式测试](data/stream_runs.csv)，平均往返 125 ms |
+
+首次调用需要约 69 s 编译，第 4 次后稳定，因此服务启动时先[预热 5 次](data/thor_warmup.csv)再接收请求。加速后的输出与逐层原生实现相比，平均差异为 0.0015 rad。[two_graph.py](inference/two_graph.py) 用缩小模型演示同样的拆分，10 步去噪的前缀计算从 10 次降到 1 次，输出逐位相同。
+
+按 15 Hz 执行 6 步动作约需 400 ms，控制端可以在当前动作结束前拿到下一块预测。
 
 ### 如何消除动作块之间的停顿？
 
 1. **提前请求**　Thor 将视觉语言前缀和动作去噪分开编译，去噪从 10 步缩至 4 步。每次预测 20 步，滚动执行前 6 步。首次预留 150 ms，此后根据最近 5 次往返耗时均值加 25 ms 提前发起请求。
 2. **平滑衔接**　用旧预测未执行的部分与新预测前 3 步渐变融合。只混合 14 个关节，保留夹爪开合时机。对每条手臂的关节增量等比例限幅，保持运动方向。[动作适配代码](scripts/policy_core.py)
-3. **连续下发**　C++ 控制器保持同一个 100 Hz 会话，用 120 ms 余弦权重过渡到新轨迹。[接近段遥测](data/approach.csv)实测约 99.4 Hz，最长间隔 10.275 ms。
+3. **连续下发**　C++ 控制器保持同一个 100 Hz 会话，用 120 ms 余弦权重过渡到新轨迹。[9 段录制](data/loop_timing.csv)共 45,759 拍，中位周期 10.06 ms，最长 10.28 ms。
 
 ### 一次混合策略如何从停滞中恢复？
 
@@ -150,7 +236,27 @@ https://github.com/user-attachments/assets/165a1f84-7b4d-42bc-b7c8-79126189cfda
 
 前三项来自 [8k 离线验证](data/robustness.json)，反映固定杯型下的策略表现。真机移杯包含视觉接管，尚未开展跨杯型和大范围扰动的系统测试。
 
-## 06　下一步计划
+## 06　代码与复现
+
+| 文件 | 内容 |
+|---|---|
+| [control/](control/) | C++17 流式控制核心与无硬件测试 |
+| [scripts/control_core.py](scripts/control_core.py) · [policy_core.py](scripts/policy_core.py) | 杯心估计、验抓去抖、动作块融合、停滞检测 |
+| [inference/two_graph.py](inference/two_graph.py) | 前缀与去噪拆图、KV 缓存一致性验证 |
+| [training/nested_checkpoint.py](training/nested_checkpoint.py) | 嵌套重计算的前向次数与梯度一致性 |
+| [scripts/servo_lag.py](scripts/servo_lag.py) | 从公开遥测拟合伺服时延 |
+| [scripts/reproduce.py](scripts/reproduce.py) | 重新计算本页的采集、控制、时延与训练指标 |
+
+~~~bash
+python -m pip install -r requirements.txt
+python scripts/reproduce.py                 # 重新计算指标
+python scripts/servo_lag.py                 # 时延与残差
+g++ -std=c++17 -O2 -o stream_test control/stream_test.cpp && ./stream_test
+python inference/two_graph.py               # 需要 PyTorch，CPU 即可
+python training/nested_checkpoint.py
+~~~
+
+## 07　下一步计划
 
 - **配对测试**　冻结权重与标定，逐项改变杯径、杯高、初始位置与移杯幅度，在相同条件下双向比较四套方案。
 - **分阶段评分**　记录双杯抓稳、纸团转移、无碰撞放回、接管阶段和耗时，分别统计无接管成功率与系统完成率。

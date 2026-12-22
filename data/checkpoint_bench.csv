@@ -1,0 +1,10 @@
+micro_batch,accumulation,outer_checkpoint,checkpointed_layers,status,seconds_per_update,peak_gb,layer0_forwards,layer17_forwards
+32,1,1,18,OK,4.314,19.28,3,3
+32,1,0,18,OK,3.5006,19.41,2,2
+32,1,0,16,OK,3.4292,23.68,2,1
+32,1,0,14,OK,3.3669,34.77,2,1
+32,1,0,12,OOM,,38.27,,
+16,2,0,0,OOM,,38.64,,
+16,2,0,4,OOM,,38.65,,
+16,2,0,8,OK,2.9404,38.46,2,1
+8,4,0,0,OK,2.662,34.91,1,1
