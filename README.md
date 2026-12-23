@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 | 现象 | 证据 | 处理方式 |
 |---|---|---|
 | 倒水倒到一半突然冻结 | 流控看门狗固定 1.8 s，而一条倒水轨迹更长 | [时限随轨迹时长变化，C++ 测试复现冻结与修复](#c-流式控制核心) |
-| 跟踪误差随速度线性增大 | 平移约 0.34 s 后，均方根误差从 **81.7 降到 5.1 mrad** | [复盘定位到伺服时延，提速时可按时延 × 速度估算滞后](#跟踪误差从哪里来) |
+| 跟踪误差随速度线性增大 | 平移约 0.34 s 后，均方根误差从 **81.7 降到 5.1 mrad** | [复盘发现误差主要是滞后，提速时可按 0.34 s × 速度估算](#跟踪误差从哪里来) |
 | 轨迹衔接处反复停顿 | 分段执行 24.58 s，连续执行 **14.92 s** | [120 ms 余弦拼接，保持同一个 100 Hz 会话](#02方案零--传统视觉实现) |
 | 单步训练慢，显存却有富余 | 嵌套重计算让每层前向执行 **3 次** | [拆除嵌套，改用小微批量累积，吞吐 +81%](#单卡吞吐优化) |
 | 关节误差最低的检查点不适合上机 | 9k 关节最准，8k 的夹爪切换误差低 **24%** | [按任务最脆弱的环节选点](#04π05-微调与模型选择) |
@@ -74,12 +74,14 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/fig/servo.zh.dark.svg">
-  <img src="results/fig/servo.zh.light.svg" alt="左：指令与实测的 J5 转角。右：补偿时延前后的均方根误差">
+  <img src="results/fig/servo.zh.light.svg" alt="左：指令与实测的 J5 转角。右：时间对齐前后的均方根误差">
 </picture>
 
 四档速度下，峰值误差几乎与速度成正比，比例系数为 0.358 s，R² = 0.997。把指令整体后移 324 – 344 ms，右臂 J5 的均方根误差降低 93% – 95%。机械臂走的是同一条路径，只是到得更晚。
 
-这是项目结束后重新分析遥测得到的结论，为后续提速给出了方向：形状误差已经很小，应优先缩短时延或提前下发指令。提速前可用**时延 × 速度**估算滞后量，需要精确对准的动作等滞后归零再执行。[计算脚本](scripts/servo_lag.py) · [网页中可拖动时延查看误差变化](https://reyuri.github.io/bimanual-pouring/#servo)
+这 0.34 s 不全是纯时延。用“纯时延 + 一阶惯性”拟合，四档速度的残差都最小。0.25 rad/s 时约为 **0.10 s 时延加 0.24 s 惯性**：指令停住后，手臂会越来越慢地贴近终点。
+
+这是项目结束后重新分析遥测得到的结论，为后续提速给出了方向：路径形状已经很准，可以优先提前下发指令。提速前可用**总滞后 × 速度**估算落后量，需要精确对准的动作等滞后消退再执行。[计算脚本](scripts/servo_lag.py) · [拟合结果](results/README.md#总滞后的拟合方法) · [网页中可拖动查看误差变化](https://reyuri.github.io/bimanual-pouring/#servo)
 
 ### C++ 流式控制核心
 
@@ -244,13 +246,13 @@ https://github.com/user-attachments/assets/165a1f84-7b4d-42bc-b7c8-79126189cfda
 | [scripts/control_core.py](scripts/control_core.py) · [policy_core.py](scripts/policy_core.py) | 杯心估计、验抓去抖、动作块融合、停滞检测 |
 | [inference/two_graph.py](inference/two_graph.py) | 前缀与去噪拆图、KV 缓存一致性验证 |
 | [training/nested_checkpoint.py](training/nested_checkpoint.py) | 嵌套重计算的前向次数与梯度一致性 |
-| [scripts/servo_lag.py](scripts/servo_lag.py) | 从公开遥测拟合伺服时延 |
+| [scripts/servo_lag.py](scripts/servo_lag.py) | 从公开遥测拟合总滞后，并拆成时延与惯性 |
 | [scripts/reproduce.py](scripts/reproduce.py) | 重新计算本页的采集、控制、时延与训练指标 |
 
 ~~~bash
 python -m pip install -r requirements.txt
 python scripts/reproduce.py                 # 重新计算指标
-python scripts/servo_lag.py                 # 时延与残差
+python scripts/servo_lag.py                 # 总滞后、时延与惯性
 g++ -std=c++17 -O2 -o stream_test control/stream_test.cpp && ./stream_test
 python inference/two_graph.py               # 需要 PyTorch，CPU 即可
 python training/nested_checkpoint.py

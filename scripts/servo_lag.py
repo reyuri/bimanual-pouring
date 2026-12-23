@@ -1,7 +1,8 @@
-"""Separate servo delay from shape error in the public pour telemetry.
+"""Separate lag from shape error in the public pour telemetry.
 
 measured(t) is compared with command(t - lag). A small residual at the best lag means
-the arm follows the commanded path faithfully, only later.
+the arm follows the commanded path faithfully, only later. A shift alone cannot tell
+pure delay from first-order lag at constant speed, so split() fits both.
 """
 import csv
 import json
@@ -33,6 +34,26 @@ def fit(t, command, measured, lags=np.arange(0, .601, .002), settle=.6):
     rms = [np.sqrt(np.mean((measured[keep] - np.interp(t[keep]-lag, t, command))**2)) for lag in lags]
     i = int(np.argmin(rms))
     return float(lags[i]), float(rms[i])
+
+
+def follow(t, command, delay, tau):
+    """Command after a pure delay and a first-order lag with time constant tau."""
+    target = np.interp(t-delay, t, command)
+    if tau == 0:
+        return target
+    out = target.copy()
+    for i, gain in enumerate(1-np.exp(-np.diff(t)/tau)):
+        out[i+1] = out[i] + gain*(target[i+1]-out[i])
+    return out
+
+
+def split(t, command, measured, grid=np.arange(0, .401, .02), settle=.6):
+    """Best (rms, delay, tau) for delay only, first-order lag only, and both."""
+    keep = t >= settle
+    score = {(d, tau): float(np.sqrt(np.mean((measured - follow(t, command, d, tau))[keep]**2)))
+             for d in grid for tau in grid}
+    pick = lambda ok: min((rms, float(d), float(tau)) for (d, tau), rms in score.items() if ok(d, tau))
+    return dict(delay=pick(lambda d, tau: tau == 0), lag=pick(lambda d, tau: d == 0), both=pick(lambda d, tau: True))
 
 
 def table():
@@ -67,5 +88,9 @@ if __name__ == "__main__":
         print(f"{r['speed_rad_s']:.2f}   {r['duration_s']:6.2f}  {r['peak_error_rad']:.4f}   {r['lag_ms']:4d}    "
               f"{r['raw_rms_rad']:.4f}   {r['aligned_rms_rad']:.4f}")
     print("peak error = {peak_error_per_speed_s} s x speed, R2 = {r2}".format(**line))
+    print("speed  residual mrad: delay / first-order / both   delay_s  tau_s")
+    for run in RUNS:
+        m = split(*load(run))
+        print(f"{run}   " + "  ".join(f"{1000*m[k][0]:.1f}" for k in ("delay", "lag", "both")) + f"   {m['both'][1]:.2f}   {m['both'][2]:.2f}")
     if "--write" in sys.argv:
         (ROOT / "telemetry.js").write_bytes(pack().encode())

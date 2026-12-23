@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/c09bbe7a-5559-4283-801d-1b1412bc1779
 | Symptom | Evidence | Response |
 |---|---|---|
 | The arm froze halfway through a pour | The streaming watchdog was fixed at 1.8 s, shorter than a pour path | [Tie the deadline to path length. A C++ test reproduces the freeze and the fix](#c-streaming-core) |
-| Tracking error grew linearly with speed | Shifting by about 0.34 s cuts RMS error from **81.7 to 5.1 mrad** | [Re-analysis points to servo delay, so budget delay × speed](#where-does-the-tracking-error-come-from) |
+| Tracking error grew linearly with speed | Shifting by about 0.34 s cuts RMS error from **81.7 to 5.1 mrad** | [Re-analysis shows the error is mostly lag, so budget 0.34 s × speed](#where-does-the-tracking-error-come-from) |
 | Repeated stops between path segments | 24.58 s segmented against **14.92 s** continuous | [Cosine splices inside one 100 Hz session](#02mode-0--visual-control) |
 | Slow training with memory to spare | Nested checkpointing ran every layer forward **three times** | [Remove the nesting, accumulate small micro-batches, +81% throughput](#single-gpu-throughput) |
 | The checkpoint with the best joint error was the wrong one | 9k leads on joints, 8k is **24%** better at gripper switching | [Select on the most fragile step of the task](#04π05-fine-tuning-and-checkpoint-selection) |
@@ -79,7 +79,9 @@ Both approaches share one control interface. The vision controller executes the 
 
 Across four speeds, peak error is almost proportional to speed, with a slope of 0.358 s and R² = 0.997. Shifting the command by 324 – 344 ms removes 93% – 95% of the RMS error on the right J5. The arm follows the same path and simply arrives later.
 
-This result comes from re-analyzing the telemetry after the project and points to the next step. Shape error is already small, so shorten the delay or send commands earlier. Estimate the lag as **delay × speed** before raising the speed, and let it decay before any motion that needs precise alignment. [Script](scripts/servo_lag.py) · [Drag the delay on the web page](https://reyuri.github.io/bimanual-pouring/?lang=en#servo)
+The 0.34 s is not all pure delay. A delay plus a first-order lag gives the smallest residual at all four speeds, with about **0.10 s of delay and 0.24 s of lag** at 0.25 rad/s. Once the command stops, the arm closes the remaining gap more and more slowly.
+
+This result comes from re-analyzing the telemetry after the project and points to the next step. The path shape is already accurate, so sending commands earlier is the first thing to try. Estimate the offset as **total lag × speed** before raising the speed, and let it decay before any motion that needs precise alignment. [Script](scripts/servo_lag.py) · [Fit results, in Chinese](results/README.md#总滞后的拟合方法) · [Drag the shift on the web page](https://reyuri.github.io/bimanual-pouring/?lang=en#servo)
 
 ### C++ streaming core
 
@@ -244,13 +246,13 @@ The first three checks use [offline 8k validation](data/robustness.json) with fi
 | [scripts/control_core.py](scripts/control_core.py) · [policy_core.py](scripts/policy_core.py) | Cup localization, grasp debounce, chunk blending, stall detection |
 | [inference/two_graph.py](inference/two_graph.py) | Prefix and denoiser split, KV-cache equivalence |
 | [training/nested_checkpoint.py](training/nested_checkpoint.py) | Forward counts and gradient parity under nested checkpointing |
-| [scripts/servo_lag.py](scripts/servo_lag.py) | Servo delay from the public telemetry |
+| [scripts/servo_lag.py](scripts/servo_lag.py) | Total lag from the public telemetry, split into delay and first-order lag |
 | [scripts/reproduce.py](scripts/reproduce.py) | Recompute the collection, control, latency and training metrics |
 
 ~~~bash
 python -m pip install -r requirements.txt
 python scripts/reproduce.py                 # recompute metrics
-python scripts/servo_lag.py                 # delay and residual
+python scripts/servo_lag.py                 # total lag, delay and first-order part
 g++ -std=c++17 -O2 -o stream_test control/stream_test.cpp && ./stream_test
 python inference/two_graph.py               # needs PyTorch, CPU is enough
 python training/nested_checkpoint.py

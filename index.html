@@ -46,9 +46,9 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{fill:var(--
 <div class="tile"><span data-t="Thor 推理|Thor inference"></span><b>462 → 117 ms</b></div>
 <div class="tile"><span data-t="单步训练|Training update"></span><b>4.82 → 2.66 s</b></div>
 </div>
-<h2 id="servo" data-t="拖动时延，看跟踪误差如何消失|Drag the delay and watch the error disappear"></h2>
-<p data-t="灰线是下发给右臂 J5 的角度，蓝线是实测角度。把指令后移约 0.34 s，两条线几乎重合，说明误差主要来自时延。|The gray line is the commanded right J5 angle and the blue line is the measurement. Shifting the command by about 0.34 s makes them nearly coincide, so most of the error is delay."></p>
-<div class="controls"><div class="group" id="speeds"></div><label class="group"><span data-t="时延|Delay"></span><input type="range" id="lag" min="0" max="600" step="10" value="0"><output id="ms"></output></label><button id="best" data-t="跳到最佳值|Jump to best fit"></button><div class="group"><span data-t="均方根误差|RMS error"></span><output id="rms"></output></div></div>
+<h2 id="servo" data-t="把指令后移，看跟踪误差如何消失|Shift the command and watch the error disappear"></h2>
+<p data-t="灰线是下发给右臂 J5 的角度，蓝线是实测角度。把指令后移约 0.34 s，两条线几乎重合，说明路径很准，只是到得晚。0.25 rad/s 时，这段滞后约含 0.10 s 时延和 0.24 s 惯性。|The gray line is the commanded right J5 angle and the blue line is the measurement. Shifting the command by about 0.34 s makes them nearly coincide, so the path is accurate and only late. At 0.25 rad/s the lag splits into about 0.10 s of delay and 0.24 s of first-order lag."></p>
+<div class="controls"><div class="group" id="speeds"></div><label class="group"><span data-t="后移|Shift"></span><input type="range" id="lag" min="0" max="600" step="10" value="0"><output id="ms"></output></label><button id="best" data-t="跳到最佳值|Jump to best fit"></button><div class="group"><span data-t="均方根误差|RMS error"></span><output id="rms"></output></div></div>
 <div class="plots"><div class="key"><span><i style="background:var(--base)"></i><span data-t="指令|Command"></span></span><span><i style="background:var(--a)"></i><span data-t="实测|Measured"></span></span></div><svg id="plot" viewBox="0 0 1000 420" role="img"></svg><div id="tip"></div></div>
 <h2 id="modes" data-t="四套真机方案|Four control modes on hardware"></h2>
 <p data-t="方案一至三共用同一份 8k 权重，共记录 10 次右倒左调试。回到原位只表示程序正常结束，不代表纸团已成功转移。|Modes 1 to 3 share the same 8k checkpoint across ten right-to-left development runs. Returning home is a program end state and does not establish a successful transfer."></p>

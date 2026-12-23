@@ -144,7 +144,21 @@ class ServoTests(unittest.TestCase):
         self.assertAlmostEqual(lag, .25, places=3)
         self.assertLess(residual, 1e-6)
 
-    def test_delay_explains_the_error(self):
+    def test_delay_and_first_order_lag_are_separated(self):
+        t = np.arange(0, 6, .01)
+        command = .25*np.minimum(t, 3)
+        rms, delay, tau = servo_lag.split(t, command, servo_lag.follow(t, command, .1, .24))["both"]
+        self.assertLess(rms, 1e-9)
+        self.assertAlmostEqual(delay, .1)
+        self.assertAlmostEqual(tau, .24)
+
+    def test_mixed_model_fits_best(self):
+        for run in servo_lag.RUNS:
+            m = servo_lag.split(*servo_lag.load(run))
+            self.assertLess(m["both"][0], .95*min(m["delay"][0], m["lag"][0]))
+            self.assertTrue(.08 <= m["both"][1] <= .14 and .2 <= m["both"][2] <= .26)
+
+    def test_shift_explains_the_error(self):
         runs, line = servo_lag.table()
         for r in runs:
             self.assertTrue(320 <= r["lag_ms"] <= 346)
